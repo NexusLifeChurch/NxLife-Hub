@@ -1,0 +1,4 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["src", "../visitors/src", "../members/src", "../care/src", "../journey/src", "../training/src", "../events/src", "../dashboard/src", "../../packages/shared-core/src", "../../packages/api-client/src", "../../packages/shared-ui/src"]
+}

@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.pnp.*
+
+# Build outputs
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Local environment & secrets (NEVER commit secrets or real PII)
+.env
+.env.*
+!.env.example
+backend/gas-api/.clasp.json
+backend/gas-api/dist/
+
+# Real member data / migration snapshots (NEVER commit real church data)
+*.csv
+*.xlsx
+*.xls
+data/private/
+scripts/input/
+scripts/output/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

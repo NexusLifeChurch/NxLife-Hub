@@ -1,0 +1,11 @@
+{
+  "name": "@nxlife/design-system",
+  "private": true,
+  "version": "0.1.0",
+  "main": "./src/index.css",
+  "exports": {
+    "./tokens.css": "./src/tokens.css",
+    "./components.css": "./src/components.css",
+    ".": "./src/index.css"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "nxlife-platform",
+  "private": true,
+  "version": "0.1.0",
+  "description": "NxLife Digital Platform Monorepo for Nexus Life Church",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "backend/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@nxlife/hub",
+    "build": "npm run build --workspace=@nxlife/hub",
+    "typecheck": "npm run typecheck --workspace=@nxlife/hub && tsc -p backend/gas-api/tsconfig.json --noEmit",
+    "validate:legacy": "node scripts/validate-legacy-members.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
