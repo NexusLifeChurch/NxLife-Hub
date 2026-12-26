@@ -5,6 +5,13 @@
 ## Core Principles
 - **One Platform · One Identity · Shared Database · Multiple Applications**
 - **Modular Monolith + API-First**
+- **`Person_ID` สำหรับระบบ / `M_ID` สำหรับผู้ใช้งาน (`ADR-011`):**
+  1. `Person_ID` เป็น Internal System Identifier (PK/FK) เชื่อมโยงข้อมูลระหว่าง Sheets และ Entities ภายในระบบเท่านั้น
+  2. `M_ID` เป็น Official Member Identifier สำหรับผู้ใช้งาน (Frontend, หน้าค้นหา, รายละเอียด, Dropdown, Filter, Reports และ Export)
+  3. ผู้ใช้ทั่วไปต้องค้นหาสมาชิกด้วย `M_ID` ได้จากทุก Module ที่เกี่ยวข้องกับสมาชิก
+  4. Frontend ไม่แสดง `Person_ID` ในการใช้งานปกติ (ยกเว้นหน้า System Administrator / Developer เพื่อตรวจสอบข้อมูล)
+  5. Backend ใช้ `Person_ID` เชื่อมโยงภายใน แต่ต้องรับ/ค้นหา `M_ID` จาก Frontend และ Resolve `M_ID ↔ Person_ID` ผ่าน `PersonResolver` ได้อย่างถูกต้อง
+  6. ทุก Module ที่เกี่ยวข้อง (`Members`, `Care`, `Journey`, `Training`, `Events`, `Dashboard`) ใช้มาตรฐานเดียวกันทั้งหมด
 - **Zero Secrets, Zero Sheet IDs & Zero Real PII in Repository** (Public GitHub Pages Repo)
 - **Swappable Repository Layer** (`SheetsAdapter` ในระยะแรก -> พร้อมย้ายสู่ SQL/Cloud DB)
 

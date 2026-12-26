@@ -7,11 +7,11 @@ export function TrainingApp({ onBack }: { onBack: () => void }) {
       icon="🎓"
       title="Training"
       thaiTitle="ระบบการจัดอบรมวิชาการและหลักสูตรต่าง ๆ"
-      description="บริหารหลักสูตรและการขึ้นทะเบียนผู้มีสิทธิ์เรียนโดย Admin / Team Training ตรวจสอบคุณสมบัติ (Qualify) จาก NxLife_Status และ 05_Leadership_Roles และรองรับทั้ง Visitors และ Members ผ่าน Person_ID"
+      description="บริหารหลักสูตรและการขึ้นทะเบียนผู้มีสิทธิ์เรียนโดย Admin / Team Training ตรวจสอบคุณสมบัติ (Qualify) จาก NxLife_Status และ 05_Leadership_Roles ค้นหาและแสดงผลด้วย M_ID หรือ [Visitor]"
       phase="Plug-in App (ระยะถัดไป)"
       highlights={[
         'รองรับเกณฑ์ Qualify ตามหลักสูตร: Visitors (เช่น ALPHA, BeyondSuccess), Friends, Family หรือ Leader',
-        'ขึ้นทะเบียนผู้อบรมและเช็กอินเข้าเรียนด้วย Person_ID เดียวกันทั้งระบบ',
+        'ขึ้นทะเบียนผู้อบรมและเช็กอินเข้าเรียนด้วยมาตรฐานค้นหา M_ID / [Visitor] เดียวกันทั้งระบบ',
         'จัดเก็บเอกสาร/วุฒิบัตรบน Google Drive ของบัญชี NxLife Gmail กลาง',
       ]}
       onBack={onBack}

@@ -28,6 +28,8 @@ export type CareUnitType = 'GROUP' | 'CARE';
 
 export type CareType = 'REGULAR' | 'KIDS' | 'INDY' | 'UNASSIGNED' | 'NONE';
 
+export type CareEventType = 'JOIN' | 'TRANSFER' | 'REMOVE' | 'ROLE_CHANGE';
+
 export type LeadershipLevel = 'Mentor' | 'CL' | 'GL' | 'Pastor';
 
 export type RoleCode =
@@ -67,7 +69,76 @@ export interface SessionUser {
   canExport: boolean;
 }
 
-/** Core Workbook Sheet Records (NxLife_Core_Members) */
+/** Core Workbook 1 Sheet Records (NxLife_Core_System) */
+export interface SysUserRecord {
+  userId: string;
+  personId: string;
+  email: string;
+  displayName: string;
+  authProvider: 'google' | string;
+  authSubject: string;
+  isActive: boolean;
+  lastLoginAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SysRoleRecord {
+  roleId: string;
+  roleCode: RoleCode;
+  roleName: string;
+  scopeLevel: ScopeLevel;
+  canExport: boolean;
+  isActive: boolean;
+}
+
+export interface SysUserRoleRecord {
+  userRoleId: string;
+  userId: string;
+  roleId: string;
+  scopeCareIds: string[];
+  assignedBy: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface SysRolePermissionRecord {
+  permId: string;
+  roleId: string;
+  appId: string;
+  actionKey: string;
+  isAllowed: boolean;
+}
+
+export interface SysSequenceRecord {
+  sequenceKey: string;
+  currentValue: number;
+  updatedAt: string;
+}
+
+export interface SysAuditLogRecord {
+  logId: string;
+  timestamp: string;
+  actorUserId: string;
+  action: string;
+  targetSheet: string;
+  /** Internal ID (Person_ID / User_ID / TRN_ID); put human-readable M_ID in detailJson */
+  targetId: string;
+  result: 'SUCCESS' | 'DENIED' | 'ERROR';
+  detailJson: string;
+}
+
+export interface ReferenceItemRecord {
+  refId: string;
+  refCategory: string;
+  refCode: string;
+  refNameTh: string;
+  refNameEn: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+/** Core Workbook 2 Sheet Records (NxLife_Core_Members) */
 export interface MemberRecord {
   personId: string;
   mId: string;
@@ -80,15 +151,13 @@ export interface MemberRecord {
   sourceCode: string;
   sourceDetail: string;
   nxLifeStatus: NxLifeStatus;
+  currentCareId: string;
   nxBkkStatus: 'Y' | 'N';
+  churchCode: string;
   churchAffiliation: string;
   sendStatus: SendStatus | '';
   email: string;
   phone: string;
-  lineId: string;
-  lineUserId: string;
-  lineDisplayName: string;
-  contactChannel: string;
   memberNote: string;
   pdpaConsentAt: string;
   pdpaConsentVersion: string;
@@ -99,10 +168,27 @@ export interface MemberRecord {
   deletedAt: string;
 }
 
+export interface AddressRecord {
+  trnId: string;
+  personId: string;
+  addressType: string;
+  addressLine: string;
+  subdistrict: string;
+  district: string;
+  provinceCode: string;
+  postalCode: string;
+  countryCode: string;
+  contactPhone: string;
+  isCurrent: boolean;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy: string;
+  deletedAt: string;
+}
+
 export interface FaithProfileRecord {
   trnId: string;
   personId: string;
-  mId: string;
   mentorPersonId: string;
   believePeriod: string;
   baptismPeriod: string;
@@ -120,32 +206,43 @@ export interface CareGroupRecord {
   parentCare: string;
   careName: string;
   leaderPersonId: string;
-  leaderMId: string;
   careDescription: string;
   careStatus: string;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  updatedBy: string;
 }
 
-export interface CareMemberRecord {
-  careMemberId: string;
-  careId: string;
+export interface LeadershipRoleRecord {
+  trnId: string;
   personId: string;
-  mId: string;
-  joinDate: string;
-  leaveDate: string;
-  memberRole: string;
-  status: string;
-  isActiveCare: boolean;
-  updatedBy: string;
+  roleType: string;
+  roleLevel: LeadershipLevel;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+  roleNote: string;
   updatedAt: string;
+  updatedBy: string;
+}
+
+export interface CareHistoryRecord {
+  trnId: string;
+  personId: string;
+  eventType: CareEventType;
+  fromCareId: string;
+  toCareId: string;
+  effectiveDate: string;
+  memberRole: string;
+  reason: string;
+  createdBy: string;
+  createdAt: string;
 }
 
 export interface SendHistoryRecord {
-  sendId: string;
+  trnId: string;
   personId: string;
-  mId: string;
   eventType: SendEventType;
   eventDate: string;
   sendStatusCode: SendStatus;
@@ -157,17 +254,44 @@ export interface SendHistoryRecord {
   updatedAt: string;
 }
 
+export interface MemberInteractionRecord {
+  trnId: string;
+  personId: string;
+  interactionDate: string;
+  interactionType: string;
+  noteContent: string;
+  noteTag: string;
+  attachmentDriveId: string;
+  createdBy: string;
+  createdAt: string;
+  updatedBy: string;
+  updatedAt: string;
+  deletedAt: string;
+}
+
 export interface LineProfileRecord {
-  lineProfileId: string;
   personId: string;
   lineUserId: string;
   displayName: string;
   profilePicture: string;
   statusMessage: string;
-  image: string;
   lineRegisterName: string;
   lastSyncedAt: string;
   updatedAt: string;
+}
+
+/** ADR-011 DTOs: Normal UI shows M_ID (hides Person_ID); Admin/Dev views may inspect Person_ID */
+export interface ResolvedPersonView {
+  mId: string | null;
+  isVisitor: boolean;
+  displayName: string;
+  nickname: string;
+  nxLifeStatus: NxLifeStatus | null;
+  currentCareId: string;
+}
+
+export interface AdminPersonView extends ResolvedPersonView {
+  personId: string;
 }
 
 export interface ApiError {
@@ -222,7 +346,7 @@ export const DEFAULT_APP_REGISTRY: AppRegistryEntry[] = [
     appId: 'visitors',
     displayName: 'Visitors',
     thaiName: 'ผู้เยี่ยมชม',
-    description: 'คัดกรองผู้เยี่ยมชมด้วย Person_ID ก่อนสมัครเป็นสมาชิก',
+    description: 'คัดกรองและติดตามผู้เยี่ยมชมก่อนสมัครเป็นสมาชิก',
     iconEmoji: '🌱',
     accentVar: '--accent-positive',
     routePath: '/visitors',

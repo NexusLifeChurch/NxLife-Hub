@@ -120,7 +120,7 @@ export function App() {
                 </h1>
                 <p style={{ margin: '8px 0 0', color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
                   ศูนย์กลางระบบนิเวศดิจิทัลสำหรับ <strong>Nexus Life Church</strong> — เชื่อมโยงทั้ง 8 แอปพลิเคชันด้วย
-                  ตัวตนเดียว (<code>Person_ID</code> + <code>{sampleMemberCode}</code>) และฐานข้อมูลกลางแบบมีเจ้าของข้อมูลชัดเจน
+                  รหัสสมาชิกทางการ (<code>{sampleMemberCode}</code>) และฐานข้อมูลกลางแบบมีเจ้าของข้อมูลชัดเจน
                 </p>
               </div>
 

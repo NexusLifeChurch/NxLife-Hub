@@ -6,7 +6,7 @@
  *  - Duplicate M_ID detection
  *  - Valid NxLife_Status: Friends | Family | Kids | Bye
  *  - Send_Status consistency check (Friends / Bye expected after Send; Kids should not have Send_Status)
- *  - Optional presence summary for Source_Code & LINE_User_ID
+ *  - Optional presence summary for Source_Code, Church_Code & Current_Care_ID
  *  - Suggested 06_Sys_Sequences (`MEM_YYYY`) seed values
  *
  * Usage:
@@ -51,7 +51,8 @@ const codeIdx = findCol(['m_id', 'member_code', 'code', 'id']);
 const statusIdx = findCol(['nxlife_status', 'status']);
 const sendIdx = findCol(['send_status']);
 const sourceIdx = findCol(['source_code', 'source']);
-const lineIdx = findCol(['line_user_id', 'lineuserid']);
+const churchCodeIdx = findCol(['church_code']);
+const careIdx = findCol(['current_care_id', 'care_id', 'care']);
 
 const seen = new Set();
 const maxSeqByYear = new Map();
@@ -61,7 +62,8 @@ let invalidStatus = 0;
 let sendStatusWarnings = 0;
 let invalidSendStatus = 0;
 let missingSource = 0;
-let hasLineUserId = 0;
+let pendingChurchCode = 0;
+let missingCare = 0;
 
 for (let i = 1; i < lines.length; i++) {
   const cols = lines[i].split(',').map((c) => c.trim());
@@ -69,7 +71,8 @@ for (let i = 1; i < lines.length; i++) {
   const statusRaw = statusIdx >= 0 ? (cols[statusIdx] ?? '').toLowerCase() : '';
   const sendRaw = sendIdx >= 0 ? (cols[sendIdx] ?? '').toLowerCase() : '';
   const sourceVal = sourceIdx >= 0 ? (cols[sourceIdx] ?? '') : '';
-  const lineVal = lineIdx >= 0 ? (cols[lineIdx] ?? '') : '';
+  const churchCodeVal = churchCodeIdx >= 0 ? (cols[churchCodeIdx] ?? '') : '';
+  const careVal = careIdx >= 0 ? (cols[careIdx] ?? '') : '';
 
   const match = MEMBER_CODE_REGEX.exec(code);
   if (!match) {
@@ -101,19 +104,21 @@ for (let i = 1; i < lines.length; i++) {
   }
 
   if (sourceIdx >= 0 && !sourceVal) missingSource++;
-  if (lineIdx >= 0 && lineVal) hasLineUserId++;
+  if (churchCodeIdx >= 0 && churchCodeVal.startsWith('(')) pendingChurchCode++;
+  if (careIdx >= 0 && !careVal) missingCare++;
 }
 
 console.log('=== Legacy 01_Members Dry-Run Report (BRD v1.0) ===');
 console.log(`Total data rows      : ${lines.length - 1}`);
-console.log(`Detected columns     : m_id=${codeIdx}, nxlife_status=${statusIdx}, send_status=${sendIdx}, source_code=${sourceIdx}, line_user_id=${lineIdx}`);
+console.log(`Detected columns     : m_id=${codeIdx}, nxlife_status=${statusIdx}, send_status=${sendIdx}, source_code=${sourceIdx}, church_code=${churchCodeIdx}, current_care_id=${careIdx}`);
 console.log(`Invalid M_ID codes   : ${invalidCodes}`);
 console.log(`Duplicate M_ID codes : ${duplicates}`);
 console.log(`Invalid NxLife_Status: ${invalidStatus}`);
 console.log(`Invalid Send_Status  : ${invalidSendStatus}`);
 console.log(`Send w/ non-Fri/Bye  : ${sendStatusWarnings} (verify SEND/RETURN vs NxLife_Status rule)`);
 console.log(`Missing Source_Code  : ${missingSource}`);
-console.log(`With LINE_User_ID    : ${hasLineUserId}`);
+console.log(`Pending Church_Code  : ${pendingChurchCode} (starts with '(')`);
+console.log(`Missing Current_Care : ${missingCare} (default to CARE_UNASSIGNED)`);
 console.log('Suggested 06_Sys_Sequences seed:');
 for (const [key, value] of [...maxSeqByYear.entries()].sort()) {
   console.log(`  ${key} -> ${value}`);

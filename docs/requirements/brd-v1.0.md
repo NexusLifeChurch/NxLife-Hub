@@ -33,6 +33,14 @@
    - **กลุ่มเด็ก (`Kids`):** ใช้รหัส **`MYYMM-0000`** ระบบเดียวกับผู้ใหญ่
    - **ครอบครัว / ข้อมูลเสริมอื่น ๆ:** ยังไม่สร้าง `Family_ID` หรือคอลัมน์เฉพาะเพิ่มเติม — บันทึกใน `Member_Note`
 
+#### 2.1.1 หลักการระดับระบบ: `Person_ID` สำหรับระบบ / `M_ID` สำหรับผู้ใช้งาน (`ADR-011`)
+1. `Person_ID` เป็น Internal System Identifier ใช้เป็น PK/FK สำหรับเชื่อมโยงข้อมูลระหว่าง Sheets และ Entities ภายในระบบเท่านั้น
+2. `M_ID` เป็น Official Member Identifier สำหรับผู้ใช้งาน (Business Identifier) ต้องใช้เป็นรหัสหลักที่แสดงบน Frontend, หน้าค้นหาสมาชิก, รายละเอียดสมาชิก, Dropdown, Filter, Reports และ Export
+3. ผู้ใช้งานทั่วไปต้องสามารถค้นหาสมาชิกด้วย `M_ID` ได้จากทุก Module ที่เกี่ยวข้องกับสมาชิก
+4. Frontend ไม่ควรแสดง `Person_ID` ในการใช้งานปกติ เว้นแต่เป็นหน้าสำหรับ System Administrator หรือ Developer ที่จำเป็นต้องตรวจสอบข้อมูล
+5. Backend ใช้ `Person_ID` เป็นหลักในการเชื่อมโยงภายใน แต่ต้องรองรับการค้นหาและรับ `M_ID` จาก Frontend โดย Resolve **`M_ID ↔ Person_ID`** ผ่าน `PersonResolver` ได้อย่างถูกต้อง
+6. ทุก Module ที่เกี่ยวข้องกับสมาชิก (`Members`, `Care`, `Journey`, `Training`, `Events` และ `Dashboard`) ต้องปฏิบัติตามมาตรฐานเดียวกัน
+
 ### 2.2 สถานภาพ `NxLife_Status` และกติกาการส่งออก (`Send` / `Return`)
 - `NxLife_Status` มี 4 สถานะหลัก:
   - `Friends`: มีโบสถ์อื่นอยู่แล้ว มาร่วมเฉพาะ NxLife Community *(ไม่ต้องอภิบาล)*
@@ -42,12 +50,13 @@
 - **กติกาเมื่อ `Family` ถูกส่งออก (`Send`):**
   - บันทึกค่าใน `Send_Status` (`NCF` / `NCF-RTN` / `OTH` / `OTH-RTN`) และบันทึกประวัติทุกเหตุการณ์ทั้ง **`SEND`** และ **`RETURN`** ใน `07_Send_History`
   - หลังถูกส่งออก ปรับ `NxLife_Status` เป็น **`Friends`** *(ยังกลับมาร่วม Community ในฐานะคนโบสถ์อื่น)* หรือ **`Bye`** *(ไปแล้วไปเลย)*
+  - **เมื่อ `Send` แล้วเปลี่ยนสถานะเป็น `Bye`:** หน้าจอ UI ต้องแสดง **Confirmation Dialog ยืนยันชัดเจนก่อนบันทึก** เมื่อยืนยันแล้ว Backend ทำงานแบบ Atomic ภายใต้ `LockService`: (1) อัปเดต `01_Members` (`NxLife_Status = Bye`, `Send_Status`, `Current_Care_ID = CARE_NONE`), (2) เพิ่มแถว `SEND` ลง `07_Send_History`, และ (3) เพิ่มแถว `REMOVE` (`From_Care_ID` → `CARE_NONE`) ลง `06_Care_History` อัตโนมัติ
 
 ### 2.3 โครงสร้างการดูแล (`3 Groups -> หลาย Care`)
 - **NxLife Church** มี **3 Groups** -> แต่ละ Group มีหลาย **Care** -> แต่ละ Care มีได้ทั้ง **Members** และ **Visitors**
-- **ไม่มีผู้ช่วยหัวหน้าแคร์ (Co-Leader):** 1 Care มีหัวหน้าหลัก 1 คน (`Leader_M_ID`)
+- **ไม่มีผู้ช่วยหัวหน้าแคร์ (Co-Leader):** 1 Care มีหัวหน้าหลัก 1 คน (`Leader_Person_ID` — ดึง `M_ID`/ชื่อผ่าน `PersonResolver`)
 - **Special Care Units:** รองรับ **`IndyCare`** (ไม่อยากเข้าแคร์), **`ยังไม่กำหนดแคร์`** *(Default หากปล่อยว่าง)*, **`ไม่มีแคร์`**, และ **`Kids Care`** (แคร์เด็กแยกต่างหาก) — แยกประเภทด้วย `Care_Type` เพื่อไม่ให้นับปนกับแคร์อภิบาลปกติในรายงาน
-- **กติกาการย้ายแคร์:** 1 คนมี Active Care ได้เพียง 1 กลุ่ม เมื่อย้ายแคร์ให้ปิดรายการเดิม (`Leave_Date`) และสร้างแถวใหม่ใน `06_Care_Members` — **ดำเนินการย้ายแคร์ได้เฉพาะ Admin เท่านั้น**
+- **กติกาการย้ายแคร์:** 1 คนมีแคร์ปัจจุบันได้เพียง 1 กลุ่ม โดยเก็บ **`Current_Care_ID`** ไว้ใน **`01_Members`** (และใน `Visitors` ในอนาคต) เพื่อให้การันตี "1 คน 1 แคร์" และนับจำนวนสมาชิกแคร์ได้ทันที เมื่อ Admin ทำรายการเข้า/ย้าย/ออกจากแคร์ ระบบบันทึกประวัติพร้อมเหตุผล (`Reason`) ลง **`06_Care_History`** แบบ Atomic ภายใต้ `LockService` — **ดำเนินการได้เฉพาะ Admin เท่านั้น**
 - **บันทึกอภิบาล (`Care Update` / คำอธิษฐาน):** ขั้นนี้ยังไม่เก็บ (อนาคตเมื่อพัฒนาจะจำกัดสิทธิ์อ่านเฉพาะ `CL` ของแคร์นั้น + `GL` ของ Group นั้น + `Pastor`)
 
 ### 2.4 บทบาท สิทธิ์การใช้งาน และความเป็นส่วนตัว (RBAC, Staged Rollout & PDPA)
@@ -58,6 +67,7 @@
   - การ Export รายชื่อ (CSV/Excel): **เฉพาะ Admin และ Pastor/ผู้บริหาร** เท่านั้น
   - การลบข้อมูล: ใช้ **Soft Delete (`Deleted_At`)** เสมอ (หากมีคำขอลบตาม PDPA ให้ Admin ทำ Anonymize เฉพาะราย)
   - บันทึก **`PDPA_Consent_At`** และ **`PDPA_Consent_Version`**
+  - **`07_Sys_Audit_Logs.Target_ID`** เก็บ Internal ID (`Person_ID` / `User_ID` / `TRN_ID`) เสมอ ส่วน `M_ID` เก็บใน `Detail_JSON`; และเพิ่ม **`Updated_By` (`UUID`)** ใน `02_Addresses`, `04_Care_Groups`, `05_Leadership_Roles`
 
 ### 2.5 รอยต่อกับแอปในอนาคต (`Events`, `Training`, `Journey`)
 - **`Events` (Check-in 2 ช่องทาง):**
@@ -67,8 +77,12 @@
 
 ### 2.6 ข้อมูลโปรไฟล์และสื่อ
 - **`Profile_Image`:** เก็บมาตรฐานเดียวเป็น **`Profile_Image_File_ID`** (Google Drive File ID) แล้วให้ระบบสร้างลิงก์ `lh3` ตอนแสดงผล
-- **`Source`:** ยุบเป็น `Source_Code` (อ้างอิง `08_Reference_Tables`) + `Source_Detail`
-- **LINE Profiles:** แยกเป็น Sheet **`09_Line_Profiles`** ภายใน `NxLife_Core_Members` เพื่อเก็บทั้ง 6 คอลัมน์ที่มีอยู่ (`LineUserID`, `DisplayName`, `ProfilePicture`, `StatusMessage`, `Image`, `LineRegisterName`) รองรับทั้ง Visitors และ Members
+- **`Source` & `Church`:** ยุบ `Source` เป็น `Source_Code` + `Source_Detail` และเพิ่ม **`Church_Code`** คู่กับ `Church_Affiliation` (ข้อมูลใหม่จากฟอร์มที่ยังไม่จัดกลุ่มให้ใส่ `(` + `Church_Affiliation` + `)` และโค้ดมาตรฐานห้ามขึ้นต้นด้วย `(`)
+- **มาตรฐาน PK ตารางลูก (`TRN_ID`):** ใช้ **`TRN_ID`** เป็น PK มาตรฐานเดียวกันทุกตารางลูก (`02_Addresses`, `03_Faith_Profile`, `05_Leadership_Roles`, `06_Care_History`, `07_Send_History`, `08_Member_Interactions`)
+- **Single Source of Truth สำหรับ `M_ID`:** เก็บ **`M_ID`** เฉพาะใน **`01_Members`** ที่เดียวเท่านั้น ตารางลูกทั้ง 7 Sheets เชื่อมโยงด้วย **`Person_ID`** (และ `Leader_Person_ID`) ตัวเดียว เพื่อไม่ให้เกิดข้อมูลไม่ตรงกันเมื่อ Visitor เปลี่ยนเป็น Member
+- **Option A1 (`Visitors` Separation + `PersonResolver`):** แยก `Visitors` ไว้ใน `NxLife_App_Visitors` (PK = `Person_ID`) ส่วน `01_Members` เก็บเฉพาะสมาชิกจริงที่มี `M_ID`; ฝั่ง Backend มี **`PersonResolver`** กลางคอยดึงชื่อ/`M_ID` จาก `01_Members` ก่อน หากไม่พบจึงค้นใน `Visitors` พร้อมติดป้าย `[Visitor]`
+- **LINE Profiles & ตัดฟิลด์ซ้ำซ้อน:** แยก **`09_Line_Profiles`** ภายใน `NxLife_Core_Members` โดยใช้ **`Person_ID` เป็น PK (1 คน 1 แถว)** และ `LINE_User_ID` เป็น Unique Key เก็บข้อมูลจริง 5 ฟิลด์ (`LINE_User_ID`, `Display_Name`, `Profile_Picture`, `Status_Message`, `Line_Register_Name` — ตัดสูตรพรีวิว `Image` ออก) และตัด `LINE_Display_Name`, `LINE_ID`, `LINE_User_ID`, `Contact_Channel` ออกจาก `01_Members`
+- **Addresses (`02_Addresses`):** เก็บประวัติที่อยู่เก่าไว้ด้วย `Is_Current` (`TRUE` / `FALSE`) และ `Created_At` แสดงผลเฉพาะแถวที่ `Is_Current = TRUE` แยกตาม `Address_Type` (แก้ไขคำผิดทับแถวเดิม, ย้ายที่อยู่จึงปิดแถวเก่าและสร้างแถวใหม่) และหากมีการทำ PDPA Anonymize ต้องล้างทั้งแถวปัจจุบันและแถวประวัติทั้งหมด
 
 ---
 
@@ -77,10 +91,10 @@
 ดำเนินการบน **Staging Copy** ก่อนเสมอ (ไม่แก้ไขไฟล์ต้นฉบับ):
 1. **ขั้นที่ 1 — Master & Structure:** นำเข้า `08_Reference_Tables` → `04_Care_Groups` (3 Groups + แคร์ทั้งหมด + `IndyCare` / `ยังไม่กำหนดแคร์` / `ไม่มีแคร์` / `Kids Care`)
 2. **ขั้นที่ 2 — Core Members & `Person_ID`:** นำเข้า `01_Members` ~450 คน สร้าง **`Person_ID` (UUID)** 1-ต่อ-1 คู่กับ `M_ID` เดิม ยุบ `Source`, แปลง `Profile_Image` เป็น Drive File ID และตั้งค่าเริ่มต้น `06_Sys_Sequences` (`MEM_YYYY`) ให้ต่อจากเลขสูงสุดของแต่ละปี ค.ศ.
-3. **ขั้นที่ 3 — Linked Sheets (`XLOOKUP` ผูก `Person_ID` จาก `M_ID`):** นำเข้า `02_Addresses`, `03_Faith_Profile`, `05_Leadership_Roles`, `06_Care_Members`, `07_Send_History`, `08_Member_Interactions` และ `09_Line_Profiles`
-4. **ขั้นที่ 4 — Reconciliation Check:** ตรวจไม่มี `M_ID` ลอย (Orphan), ไม่มีคนที่มี Active Care มากกว่า 1 กลุ่ม, และตรวจ `Send_Status` สอดคล้องกับ `NxLife_Status` (`Friends` / `Bye`)
+3. **ขั้นที่ 3 — Linked Sheets (`XLOOKUP` ผูก `Person_ID` จาก `M_ID`):** นำเข้า `02_Addresses`, `03_Faith_Profile`, `05_Leadership_Roles`, `06_Care_History`, `07_Send_History`, `08_Member_Interactions` และ `09_Line_Profiles`
+4. **ขั้นที่ 4 — Reconciliation Check:** ตรวจไม่มี `M_ID` ลอย (Orphan), ตรวจ `Current_Care_ID` ของทุกคนใน `01_Members` (Default = `CARE_UNASSIGNED`), และตรวจ `Send_Status` สอดคล้องกับ `NxLife_Status` (`Friends` / `Bye`)
 5. **ขั้นที่ 5 — First Admin & Isolation Verification:** ตั้งบัญชี Admin คนแรกใน `02_Sys_Users` และทำ **Cross-Care Isolation Test** ให้ผ่านก่อนค่อยเปิดสิทธิ์ให้ `CL`
 
 ---
 
-ดูพจนานุกรมข้อมูลฉบับเต็มได้ที่ [`../schemas/workbooks.md`](../schemas/workbooks.md) และบันทึกการตัดสินใจที่ [`../adr/README.md`](../adr/README.md)
+ดูพจนานุกรมข้อมูลฉบับสมบูรณ์ได้ที่ [`../schemas/core-data-dictionary-v1.0.md`](../schemas/core-data-dictionary-v1.0.md), ภาพรวมโครงสร้าง Workbooks ที่ [`../schemas/workbooks.md`](../schemas/workbooks.md) และบันทึกการตัดสินใจที่ [`../adr/README.md`](../adr/README.md)
