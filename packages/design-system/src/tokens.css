@@ -44,6 +44,15 @@
   --status-info-fg: #3b6d94;
   --status-info-bg: #dce9f2;
 
+  /* Hero Header & Squircle Icon Shell */
+  --hero-gradient: linear-gradient(145deg, #233b52 0%, #34536e 58%, #476c82 100%);
+  --hero-ink: #ebf2f5;
+  --hero-ink-muted: rgba(235, 242, 245, 0.78);
+  --hero-glass: rgba(235, 242, 245, 0.14);
+  --hero-glass-border: rgba(235, 242, 245, 0.24);
+  --squircle-base: linear-gradient(145deg, #294560 0%, #1e3347 100%);
+  --squircle-rim: rgba(235, 242, 245, 0.34);
+
   /* Soft 3D Shadows */
   --shadow-raised-sm:
     -4px -4px 10px rgba(255, 255, 255, 0.72),
@@ -94,6 +103,15 @@
   --status-info-fg: #78acd2;
   --status-info-bg: #20364b;
 
+  /* Hero Header & Squircle Icon Shell (Dark) */
+  --hero-gradient: linear-gradient(145deg, #1b2f43 0%, #233b52 55%, #2d4c67 100%);
+  --hero-ink: #ebf2f5;
+  --hero-ink-muted: rgba(215, 227, 232, 0.76);
+  --hero-glass: rgba(215, 227, 232, 0.1);
+  --hero-glass-border: rgba(215, 227, 232, 0.18);
+  --squircle-base: linear-gradient(145deg, #294560 0%, #1c3044 100%);
+  --squircle-rim: rgba(215, 227, 232, 0.22);
+
   /* Soft 3D Shadows (Dark — subtle rim + deep drop) */
   --shadow-raised-sm:
     0 1px 0 rgba(215, 227, 232, 0.08) inset,
@@ -125,4 +143,11 @@
   --font-sans: "IBM Plex Sans Thai", "Noto Sans Thai", "Inter", system-ui, -apple-system, sans-serif;
   --transition-fast: 160ms ease;
   --transition-base: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  --target-size: 24px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+  }
 }
