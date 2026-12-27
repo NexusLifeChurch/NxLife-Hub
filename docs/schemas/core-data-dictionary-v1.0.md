@@ -2,7 +2,7 @@
 ## NxLife Digital Platform — Nexus Life Church
 
 > [!IMPORTANT]
-> **สถานะเอกสาร:** อนุมัติขั้นสุดท้ายแล้ว (Final Approved Data Model Baseline — 2 Core Workbooks, 17 Sheets)
+> **สถานะเอกสาร:** อนุมัติขั้นสุดท้ายแล้ว (Final Approved Data Model Baseline — 2 Core Workbooks, 15 Sheets + Plug-in `NxLife_App_Visitors` 1 Sheet)
 > ยังคงสถานะ **Discovery & Documentation Baseline** — ยังไม่มีการสร้าง Google Sheets จริง เชื่อมต่อ API ทำ Migration หรือพัฒนา Feature เพิ่มเติม
 
 ## การปรับปรุงขั้นสุดท้ายที่รวมไว้ในฉบับนี้
@@ -12,13 +12,14 @@
 4. **Normalization ของ `M_ID` (Single Source of Truth):** เก็บ **`M_ID`** เฉพาะใน **`01_Members`** ที่เดียวเท่านั้น ตัด `M_ID` และ `Leader_M_ID` ออกจากตารางลูกทั้ง 7 Sheets (`02_Addresses`, `03_Faith_Profile`, `04_Care_Groups`, `05_Leadership_Roles`, `06_Care_History`, `07_Send_History`, `08_Member_Interactions`) เพื่อป้องกันข้อมูลไม่ตรงกัน (Data Drift) และเชื่อมโยงด้วย **`Person_ID`** (และ `Leader_Person_ID`) ตัวเดียว
 5. **Option A1 (`Visitors` Separation + `PersonResolver`):** แยกผู้เยี่ยมชม (`Visitors`) ไว้ในไฟล์ Plug-in `NxLife_App_Visitors` ในอนาคต (PK = `Person_ID`) เพื่อให้ `01_Members` เก็บเฉพาะสมาชิกจริงที่มี `M_ID`; ฝั่ง Backend มีฟังก์ชันกลาง **`PersonResolver`** ค้นหา `Person_ID` ใน `01_Members` ก่อน หากไม่พบจึงค้นใน `Visitors` พร้อมติดป้าย `[Visitor]`
 6. **`01_Members` (`Church_Code`, `Current_Care_ID` & ตัดฟิลด์ซ้ำซ้อน):**
-   - เพิ่ม **`Church_Code`** คู่กับ `Church_Affiliation` (กรณีข้อมูลใหม่จากฟอร์มยังไม่จัดกลุ่ม ให้ใส่ `(` + `Church_Affiliation` + `)` และโค้ดมาตรฐานใน `08_Reference_Tables` **ห้ามขึ้นต้นด้วย `(`**)
+   - เพิ่ม **`Church_Code`** คู่กับ `Church_Affiliation` (กรณีข้อมูลใหม่จากฟอร์มยังไม่จัดกลุ่ม ให้ใส่ `(` + `Church_Affiliation` + `)` และโค้ดมาตรฐานใน `06_Reference_Tables` **ห้ามขึ้นต้นด้วย `(`**)
    - เพิ่ม **`Current_Care_ID`** (Default = `CARE_UNASSIGNED`) เพื่อการันตีโครงสร้าง "1 คน 1 แคร์ปัจจุบัน" และดูรายชื่อ/จำนวนสมาชิกแคร์ได้ทันทีจากตารางเดียว
    - ตัด **`LINE_ID`**, **`LINE_User_ID`** (เหลือแหล่งเดียวที่ `09_Line_Profiles`) และ **`Contact_Channel`** ออกจาก `01_Members`
 7. **มาตรฐาน PK `TRN_ID` ทุกตารางลูก/ประวัติ:** เปลี่ยน PK ของ `05_Leadership_Roles`, `06_Care_History`, `07_Send_History`, และ `08_Member_Interactions` เป็น **`TRN_ID`** เหมือน `02_Addresses` และ `03_Faith_Profile`
 8. **เปลี่ยน `06_Care_Members` → `06_Care_History`:** เก็บประวัติ `JOIN` / `TRANSFER` / `REMOVE` / `ROLE_CHANGE` พร้อม `From_Care_ID`, `To_Care_ID` และ `Reason` (ทำงานแบบ Atomic คู่กับ `01_Members.Current_Care_ID` หรือ `Visitors.Current_Care_ID` ภายใต้ `LockService`)
 9. **`09_Line_Profiles` ใช้ `Person_ID` เป็น PK (1 คน 1 แถว):** ตัด `Line_Profile_ID` ออก และคง `LINE_User_ID` เป็น Unique Key สำหรับจับคู่ LINE LIFF
-10. **Final Baseline v1.0 Reconciliation (`Q-01`–`Q-04`):** คงชื่อ PK ตารางระบบ Workbook 1 (`User_Role_ID`, `Perm_ID`, `Log_ID`, `Ref_ID`); `07_Sys_Audit_Logs.Target_ID` เก็บ Internal ID เสมอ (`M_ID` ใส่ใน `Detail_JSON`); เพิ่ม `Updated_By` (`UUID`) ใน `02_Addresses`, `04_Care_Groups`, `05_Leadership_Roles`; และกำหนด Atomic Rule พร้อม Confirmation Dialog เมื่อ `Send → Bye` ให้ตั้ง `Current_Care_ID = CARE_NONE` + เพิ่ม `REMOVE` ใน `06_Care_History` อัตโนมัติ
+10. **Final Baseline v1.0 Reconciliation (`Q-01`–`Q-04`):** `05_Sys_Audit_Logs.Target_ID` เก็บ Internal ID เสมอ (`M_ID` ใส่ใน `Detail_JSON`); เพิ่ม `Updated_By` (`UUID`) ใน `02_Addresses`, `04_Care_Groups`, `05_Leadership_Roles`; และกำหนด Atomic Rule พร้อม Confirmation Dialog เมื่อ `Send → Bye` ให้ตั้ง `Current_Care_ID = CARE_NONE` + เพิ่ม `REMOVE` ใน `06_Care_History` อัตโนมัติ
+11. **Streamlined App Center Access (`NxLife-Hub App Center`):** ยุบ 3 ตาราง RBAC กลางเดิม (`03_Sys_Roles`, `04_Sys_User_Roles`, `05_Sys_Role_Permissions`) เหลือ **`03_Sys_User_Apps`** ตารางเดียวเพื่อควบคุมว่า User ไหนเปิด App ไหนได้ (ส่วนสิทธิ์ภายในแต่ละ App ให้ App นั้นดูแลเองตามความจำเป็น) และเพิ่ม `Is_System_Admin` + `Can_Export` ใน `02_Sys_Users` โดยคง **Sign in with Google (`ADR-009`)** และให้ GAS Backend ตรวจสอบสิทธิ์ทุก Request
 
 ---
 
@@ -35,28 +36,27 @@
 
 ---
 
-# WORKBOOK 1: `NxLife_Core_System` (8 Sheets)
-> เจ้าของไฟล์: บัญชี NxLife Gmail กลาง | หน้าที่: ระบบกลาง, App Launcher, สิทธิ์การใช้งาน, ตัวรันเลข, Audit Log และค่ามาตรฐาน
+# WORKBOOK 1: `NxLife_Core_System` (6 Sheets)
+> เจ้าของไฟล์: บัญชี NxLife Gmail กลาง | หน้าที่: **NxLife-Hub App Center**, สิทธิ์เปิดแอป (`03_Sys_User_Apps`), ตัวรันเลข, Audit Log และค่ามาตรฐาน
 
 ### Sheet 1.1: `01_Sys_Apps`
-> ทะเบียนแอปพลิเคชันสำหรับ `NxLife-Hub` App Launcher (Plug & Play — เพิ่มแอปใหม่โดยเพิ่ม 1 แถว)
+> ทะเบียนแอปพลิเคชันสำหรับ **NxLife-Hub App Center** (Plug & Play — เพิ่มแอปใหม่โดยเพิ่ม 1 แถว)
 
 | ชื่อฟิลด์ | Data Type | Req / Opt | ความหมาย | ความสัมพันธ์ (Reference) | กฎการใช้งาน (Business & Validation Rules) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `App_ID` | String | Required | รหัสแอปพลิเคชัน | **PK** | Unique ตัวพิมพ์เล็ก เช่น `visitors`, `members`, `care`, `events` |
-| `App_Name_EN` | String | Required | ชื่อแอปภาษาอังกฤษ | — | ใช้แสดงบน App Launcher |
+| `App_Name_EN` | String | Required | ชื่อแอปภาษาอังกฤษ | — | ใช้แสดงบน App Center |
 | `App_Name_TH` | String | Required | ชื่อแอปภาษาไทย | — | ใช้แสดงคำบรรยายรองและค้นหา |
-| `Description` | String | Optional | คำอธิบายสั้นของแอป | — | แสดงบนการ์ดใน App Launcher |
+| `Description` | String | Optional | คำอธิบายสั้นของแอป | — | แสดงบนการ์ดใน App Center |
 | `Icon_Key` | String | Required | รหัสไอคอน Clay 3D | — | อ้างอิง asset ใน `design-system` |
 | `Route_Path` | String | Required | เส้นทาง URL / Route | — | เช่น `/members`, `/care` (รองรับ Hash Routing บน GitHub Pages) |
 | `Category` | Enum | Required | หมวดหมู่แอป | — | `Core` / `People` / `Growth` / `Operations` / `Insights` |
-| `Required_Permission` | String | Required | สิทธิ์ขั้นต่ำในการมองเห็นแอป | Ref `05_Sys_Role_Permissions.Action_Key` | เช่น `members:read`, `care:read` |
 | `Sort_Order` | Integer | Required | ลำดับการแสดงผล | — | เรียงจากน้อยไปมาก (เช่น 10, 20, 30) |
 | `Status` | Enum | Required | สถานะการเปิดใช้งาน | — | `ACTIVE` / `BETA` / `MAINTENANCE` / `HIDDEN` |
 | `Updated_At` | DateTime | Required | เวลาแก้ไขล่าสุด | — | อัปเดตอัตโนมัติทุกครั้งที่แก้แถว |
 
 ### Sheet 1.2: `02_Sys_Users`
-> บัญชีผู้ใช้ที่ได้รับอนุญาตให้ Login เข้า `NxLife-Hub` (Pre-Authorized Allowlist — แยกอิสระจาก `05_Leadership_Roles`)
+> บัญชีผู้ใช้ที่ได้รับอนุญาตให้ Login เข้า **NxLife-Hub App Center** (Google Sign-In Allowlist — แยกอิสระจาก `05_Leadership_Roles`)
 
 | ชื่อฟิลด์ | Data Type | Req / Opt | ความหมาย | ความสัมพันธ์ (Reference) | กฎการใช้งาน (Business & Validation Rules) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -66,57 +66,38 @@
 | `Display_Name` | String | Required | ชื่อที่แสดงในระบบ | — | แสดงบน Header และ Audit Log |
 | `Auth_Provider` | Enum | Required | ผู้ให้บริการยืนยันตัวตน | — | ระยะแรก `google` (โครงสร้างรองรับเพิ่ม Provider อื่นในอนาคต) |
 | `Auth_Subject` | String | Optional | รหัส `sub` ถาวรจาก Google | Unique (เมื่อมีค่า) | บันทึกอัตโนมัติตอน Login ครั้งแรก (ไม่เปลี่ยนแม้เปลี่ยนอีเมล) |
+| `Is_System_Admin` | Boolean | Required | สิทธิ์ผู้ดูแลระบบกลาง | — | `TRUE` = จัดการ App Center / ผู้ใช้ / `03_Sys_User_Apps` / ดู `Person_ID` ในหน้าตรวจสอบ |
+| `Can_Export` | Boolean | Required | สิทธิ์ Export CSV/Excel | — | กำหนด `TRUE` เฉพาะ Admin / Pastor ตามนโยบาย PDPA |
 | `Is_Active` | Boolean | Required | สถานะเปิดใช้งานบัญชี | — | `FALSE` = ระงับการเข้าถึงทันทีโดยไม่ลบประวัติ |
 | `Last_Login_At` | DateTime | Optional | เวลาเข้าสู่ระบบล่าสุด | — | อัปเดตทุกครั้งที่ผ่านการตรวจ Token สำเร็จ |
 | `Created_At` | DateTime | Required | วันที่สร้างบัญชี | — | อัตโนมัติ |
 | `Updated_At` | DateTime | Required | วันที่แก้ไขล่าสุด | — | อัตโนมัติ |
 
-### Sheet 1.3: `03_Sys_Roles`
-> นิยามบทบาทมาตรฐานในระบบและขอบเขตการมองเห็นข้อมูลระดับสูงสุดของบทบาทนั้น
+### Sheet 1.3: `03_Sys_User_Apps` *(ยุบแทน 3 ตาราง RBAC เดิม)*
+> ควบคุมว่าแต่ละบัญชีเปิด App ใดใน **NxLife-Hub App Center** ได้บ้าง (GAS Backend ตรวจตารางนี้ทุก Request — ส่วนสิทธิ์ย่อยภายใน App ให้แต่ละ App จัดการเองตามความจำเป็น)
 
 | ชื่อฟิลด์ | Data Type | Req / Opt | ความหมาย | ความสัมพันธ์ (Reference) | กฎการใช้งาน (Business & Validation Rules) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `Role_ID` | String | Required | รหัสบทบาท | **PK** | เช่น `ROLE_ADMIN`, `ROLE_CL`, `ROLE_TEAM_TRAINING` |
-| `Role_Code` | Enum | Required | โค้ดมาตรฐานของบทบาท | Unique | `ADMIN` / `PASTOR` / `GL` / `CL` / `REGISTRAR` / `TEAM_TRAINING` / `TEAM_VISITORS` / `TEAM_EVENTS` |
-| `Role_Name` | String | Required | ชื่อบทบาทภาษาไทย/อังกฤษ | — | ใช้แสดงผลในหน้าจัดการสิทธิ์ |
-| `Scope_Level` | Enum | Required | ขอบเขตการเห็นข้อมูล | — | `ALL` (ทั้งคริสตจักร) / `GROUP` (1 ใน 3 Groups) / `CARE` (เฉพาะแคร์ตน) / `SELF` |
-| `Can_Export` | Boolean | Required | สิทธิ์ Export CSV/Excel | — | กำหนด `TRUE` เฉพาะ `ADMIN` และ `PASTOR` เท่านั้น |
-| `Is_Active` | Boolean | Required | เปิดใช้งานบทบาทหรือไม่ | — | `TRUE` / `FALSE` |
+| `TRN_ID` | UUID | Required | รหัสรายการสิทธิ์เปิดแอป | **PK** | มาตรฐาน PK `TRN_ID` เดียวกันทั้งระบบ |
+| `User_ID` | UUID | Required | บัญชีผู้ใช้ | **FK** → `02_Sys_Users.User_ID` | 1 User มีสิทธิ์เปิดได้หลาย App |
+| `App_ID` | String | Required | แอปที่อนุญาตให้เปิด | **FK** → `01_Sys_Apps.App_ID` | ห้ามซ้ำคู่ (`User_ID`, `App_ID`) ขณะ Active |
+| `App_Role` | String | Optional | บทบาทภายในแอปนั้น | — | เช่น `ADMIN` / `FOLLOWER` / `CL` / `TEAM_TRAINING` (ว่างได้หากแอปนั้นไม่แบ่งสิทธิ์ย่อย เช่น `Members` ระยะแรก) |
+| `Scope_Care_IDs` | JSON String | Optional | ขอบเขต `Care_ID` (ถ้าแอปใช้) | Ref `04_Care_Groups.Care_ID` | เช่น `["CARE_001"]` ใช้เฉพาะแอปที่ต้องจำกัดขอบเขตแคร์อย่าง `Care` |
+| `Is_Active` | Boolean | Required | สถานะอนุญาต | — | `FALSE` = ซ่อนแอปจาก App Center และบล็อก API ของแอปนั้นทันที |
+| `Assigned_By` | UUID | Required | Admin ผู้อนุมัติ | **FK** → `02_Sys_Users.User_ID` | หลักฐานการเปิดสิทธิ์ |
+| `Created_At` | DateTime | Required | วันที่อนุมัติ | — | อัตโนมัติ |
+| `Updated_At` | DateTime | Required | วันที่แก้ไขล่าสุด | — | อัตโนมัติ |
 
-### Sheet 1.4: `04_Sys_User_Roles`
-> การมอบหมายบทบาทให้ผู้ใช้ (รองรับ **Multi-Role** และกำหนดขอบเขต `Group` / `Care` เฉพาะบุคคล)
-
-| ชื่อฟิลด์ | Data Type | Req / Opt | ความหมาย | ความสัมพันธ์ (Reference) | กฎการใช้งาน (Business & Validation Rules) |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `User_Role_ID` | UUID | Required | รหัสการมอบหมายสิทธิ์ | **PK** | สร้างอัตโนมัติ |
-| `User_ID` | UUID | Required | ผู้ใช้ที่ได้รับบทบาท | **FK** → `02_Sys_Users.User_ID` | 1 User มีได้หลายแถว (Multi-Role) |
-| `Role_ID` | String | Required | บทบาทที่ได้รับ | **FK** → `03_Sys_Roles.Role_ID` | ห้ามซ้ำคู่ (`User_ID`, `Role_ID`) ขณะ Active |
-| `Scope_Care_IDs` | JSON String | Conditional | รายการ `Care_ID` ที่รับผิดชอบ | Ref `04_Care_Groups.Care_ID` | **Required** เมื่อ `Scope_Level` เป็น `GROUP` หรือ `CARE` เช่น `["CARE_001"]` (ว่างได้เมื่อเป็น `ALL`) |
-| `Assigned_By` | UUID | Required | Admin ที่อนุมัติสิทธิ์ | **FK** → `02_Sys_Users.User_ID` | เก็บหลักฐานผู้เปิดสิทธิ์ |
-| `Is_Active` | Boolean | Required | สิทธิ์นี้ยังใช้งานอยู่หรือไม่ | — | ใช้ปิดสิทธิ์รายบทบาทได้ทันที |
-| `Created_At` | DateTime | Required | วันที่อนุมัติสิทธิ์ | — | อัตโนมัติ |
-
-### Sheet 1.5: `05_Sys_Role_Permissions`
-> ตารางสิทธิ์ระดับแอปและ Action (บังคับตรวจบนฝั่ง GAS Server ทุก Request)
+### Sheet 1.4: `04_Sys_Sequences` *(เดิม `06_Sys_Sequences`)*
+> ตารางคุมตัวเลขรันต่อเนื่องสำหรับ `MYYMM-0000` (`MEM_YYYY`) และ `VYYMM-0000` (`VIS_YYYY`) ป้องกันเลขซ้ำ 100%
 
 | ชื่อฟิลด์ | Data Type | Req / Opt | ความหมาย | ความสัมพันธ์ (Reference) | กฎการใช้งาน (Business & Validation Rules) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `Perm_ID` | String | Required | รหัสสิทธิ์ | **PK** | เช่น `PRM_0001` |
-| `Role_ID` | String | Required | บทบาท | **FK** → `03_Sys_Roles.Role_ID` | อ้างอิงตารางบทบาท |
-| `App_ID` | String | Required | แอปที่เกี่ยวข้อง | **FK** → `01_Sys_Apps.App_ID` | เช่น `members`, `care`, `training` |
-| `Action_Key` | String | Required | ชื่อการกระทำ | — | รูปแบบ `<domain>:<action>` เช่น `members:read`, `members:edit_scoped`, `members:transfer_care`, `faith:read`, `faith:edit`, `members:export` |
-| `Is_Allowed` | Boolean | Required | อนุญาตหรือไม่ | — | Default = `FALSE` (Deny-by-default) |
-
-### Sheet 1.6: `06_Sys_Sequences`
-> ตารางคุมตัวเลขรันต่อเนื่องสำหรับรหัสสมาชิก `MYYMM-0000` (ป้องกันเลขซ้ำ 100%)
-
-| ชื่อฟิลด์ | Data Type | Req / Opt | ความหมาย | ความสัมพันธ์ (Reference) | กฎการใช้งาน (Business & Validation Rules) |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `Sequence_Key` | String | Required | คีย์แยกปี ค.ศ. | **PK** | รูปแบบ `MEM_YYYY` เช่น `MEM_2022`, `MEM_2026` (Reset อัตโนมัติเมื่อขึ้นปีใหม่) |
-| `Current_Value` | Integer | Required | เลขลำดับล่าสุดที่ออกไปแล้ว | — | เริ่มที่ `0` เมื่อขึ้นปีใหม่ (หรือเลขสูงสุดของปีนั้นหลัง Migration); อัปเดตภายใต้ `LockService` เท่านั้น |
+| `Sequence_Key` | String | Required | คีย์แยกประเภทและปี ค.ศ. | **PK** | รูปแบบ `MEM_YYYY` / `VIS_YYYY` เช่น `MEM_2026`, `VIS_2026` (Reset อัตโนมัติเมื่อขึ้นปีใหม่) |
+| `Current_Value` | Integer | Required | เลขลำดับล่าสุดที่ออกไปแล้ว | — | เริ่มที่ `0` เมื่อขึ้นปีใหม่; อัปเดตภายใต้ `LockService` เท่านั้น |
 | `Updated_At` | DateTime | Required | เวลาที่ออกเลขล่าสุด | — | อัตโนมัติ |
 
-### Sheet 1.7: `07_Sys_Audit_Logs`
+### Sheet 1.5: `05_Sys_Audit_Logs` *(เดิม `07_Sys_Audit_Logs`)*
 > บันทึกประวัติการใช้งานสำคัญเพื่อความปลอดภัยและการตรวจสอบตาม PDPA (Append-Only — ห้ามแก้ไขหรือลบ)
 
 | ชื่อฟิลด์ | Data Type | Req / Opt | ความหมาย | ความสัมพันธ์ (Reference) | กฎการใช้งาน (Business & Validation Rules) |
@@ -130,13 +111,13 @@
 | `Result` | Enum | Required | ผลลัพธ์ | — | `SUCCESS` / `DENIED` / `ERROR` |
 | `Detail_JSON` | JSON String | Optional | รายละเอียดประกอบ | — | ใส่ `M_ID` ไว้ที่นี่เพื่ออ่านง่าย; ห้ามเก็บข้อมูลอ่อนไหวดิบ (เช่น เนื้อหา `Faith_Note`) ลงใน Log เก็บเฉพาะชื่อฟิลด์ที่เปลี่ยน |
 
-### Sheet 1.8: `08_Reference_Tables`
-> ตารางค่ามาตรฐานกลาง (Master Dropdowns) ใช้ร่วมกันทุกแอปเพื่อป้องกันค่าสะกดไม่ตรงกัน
+### Sheet 1.6: `06_Reference_Tables` *(เดิม `06_Reference_Tables`)*
+> ตารางค่ามาตรฐานกลาง (Master Dropdowns) ใช้ร่วมกันทุกแอปเพื่อป้องกันค่าสะกดไม่ตรงกัน (159 แถวรวม 77 จังหวัด + 7 ทวีป)
 
 | ชื่อฟิลด์ | Data Type | Req / Opt | ความหมาย | ความสัมพันธ์ (Reference) | กฎการใช้งาน (Business & Validation Rules) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `Ref_ID` | String | Required | รหัสแถวมาตรฐาน | **PK** | Unique เช่น `REF_0001` |
-| `Ref_Category` | String | Required | หมวดหมู่ข้อมูล | — | เช่น `Gender`, `NxLife_Status`, `NxBkk_Status`, `Church_Code` *(ห้ามขึ้นต้นด้วย `(`)*, `Send_Status`, `Source_Code`, `Interaction_Type`, `Care_Type`, `Care_Status`, `Leadership_Role`, `Mentor_Level` |
+| `Ref_Category` | String | Required | หมวดหมู่ข้อมูล | — | `Gender`, `NxLife_Status`, `NxBkk_Status`, `Church_Code` *(ห้ามขึ้นต้นด้วย `(`)*, `Send_Status`, `Source_Code`, `Interaction_Type`, `Care_Type`, `Care_Status`, `Leadership_Role`, `Mentor_Level`, `Age_Range`, `Visitor_Interest`, `Visitor_Status`, `Faith_Status`, `Church_Status`, `Location_Code` |
 | `Ref_Code` | String | Required | โค้ดค่าที่เก็บจริงในฐานข้อมูล | Unique ต่อ `Ref_Category` | ห้ามเปลี่ยนเมื่อมีข้อมูลอ้างอิงแล้ว (เช่น `Family`, `Friends`, `NCF`, `NCF-RTN`) |
 | `Ref_Name_TH` | String | Required | ชื่อแสดงภาษาไทย | — | แก้ไขคำแสดงผลได้โดยไม่กระทบข้อมูลเดิม |
 | `Ref_Name_EN` | String | Optional | ชื่อแสดงภาษาอังกฤษ | — | ใช้แสดงผลเสริมหรือในระบบ |
@@ -158,17 +139,17 @@
 | `First_Name` | String | Required | ชื่อจริง | — | ตัดช่องว่างหน้า-หลังอัตโนมัติ |
 | `Last_Name` | String | Required | นามสกุล | — | ตัดช่องว่างหน้า-หลังอัตโนมัติ |
 | `Nickname` | String | Optional | ชื่อเล่น | — | ใช้ช่วยค้นหาและ Auto-fill ในทุกแอป |
-| `Gender` | String | Optional | เพศ | Ref `08_Reference_Tables` (`Gender`) | เลือกจาก Dropdown มาตรฐาน |
+| `Gender` | String | Optional | เพศ | Ref `06_Reference_Tables` (`Gender`) | เลือกจาก Dropdown มาตรฐาน |
 | `Birth_Date` | Date | Optional | วันเกิด | — | รูปแบบ `YYYY-MM-DD` (ค.ศ.) |
 | `Profile_Image_File_ID` | String | Optional | รหัสไฟล์รูปโปรไฟล์บน Google Drive | Ref Google Drive File ID | เก็บเฉพาะ File ID; ระบบแปลงเป็นลิงก์ `lh3` ตอนแสดงผล (ควรบีบอัด < 150 KB) |
-| `Source_Code` | String | Optional | แหล่งที่มาของสมาชิก | Ref `08_Reference_Tables` (`Source_Code`) | ยุบจาก `Source_Code` + `Source` เดิม (เช่น Alpha, สื่อ, ญาติ, พี่น้อง) |
+| `Source_Code` | String | Optional | แหล่งที่มาของสมาชิก | Ref `06_Reference_Tables` (`Source_Code`) | ยุบจาก `Source_Code` + `Source` เดิม (เช่น Alpha, สื่อ, ญาติ, พี่น้อง) |
 | `Source_Detail` | String | Optional | รายละเอียดแหล่งที่มาเพิ่มเติม | — | เช่น ชื่อผู้ชวน หรือรายละเอียดโครงการ |
-| `NxLife_Status` | Enum | Required | สถานภาพปัจจุบันใน NxLife | Ref `08_Reference_Tables` (`NxLife_Status`) | `Friends` (มีโบสถ์อื่น ไม่ต้องอภิบาล) / `Family` (สมาชิก NxLife ต้องอภิบาล) / `Kids` / `Bye` |
+| `NxLife_Status` | Enum | Required | สถานภาพปัจจุบันใน NxLife | Ref `06_Reference_Tables` (`NxLife_Status`) | `Friends` (มีโบสถ์อื่น ไม่ต้องอภิบาล) / `Family` (สมาชิก NxLife ต้องอภิบาล) / `Kids` / `Bye` |
 | `Current_Care_ID` | String | Required | รหัสแคร์ปัจจุบัน | **FK** → `04_Care_Groups.Care_ID` | การันตีโครงสร้าง "1 คน 1 แคร์ปัจจุบัน"; Default = `CARE_UNASSIGNED` (`ยังไม่กำหนดแคร์`); แก้ไขได้เฉพาะ Admin คู่กับการบันทึกแถวประวัติลง `06_Care_History` |
-| `NxBkk_Status` | Enum | Optional | สถานะขึ้นทะเบียน Nexus Bangkok | Ref `08_Reference_Tables` (`NxBkk_Status`) | `Y` / `N` |
-| `Church_Code` | String | Optional | รหัสกลุ่มคริสตจักรที่สังกัด | Ref `08_Reference_Tables` (`Church_Code`) | ใช้จัดกลุ่มคริสตจักร (ห้ามขึ้นต้นด้วย `(`); **ข้อมูลใหม่จากฟอร์มที่ยังไม่จัดกลุ่ม** ให้ใส่ค่า `(` + `Church_Affiliation` + `)` เพื่อให้ทีมงานกรองรายการรอจัดกลุ่มได้ |
+| `NxBkk_Status` | Enum | Optional | สถานะขึ้นทะเบียน Nexus Bangkok | Ref `06_Reference_Tables` (`NxBkk_Status`) | `Y` / `N` |
+| `Church_Code` | String | Optional | รหัสกลุ่มคริสตจักรที่สังกัด | Ref `06_Reference_Tables` (`Church_Code`) | ใช้จัดกลุ่มคริสตจักร (ห้ามขึ้นต้นด้วย `(`); **ข้อมูลใหม่จากฟอร์มที่ยังไม่จัดกลุ่ม** ให้ใส่ค่า `(` + `Church_Affiliation` + `)` เพื่อให้ทีมงานกรองรายการรอจัดกลุ่มได้ |
 | `Church_Affiliation` | String | Optional | คริสตจักรที่สังกัด (ข้อความจากฟอร์ม) | — | ชื่อคริสตจักร-สาขาที่กรอกมาจากฟอร์ม |
-| `Send_Status` | Enum | Optional | สถานะการส่งออกล่าสุด | Ref `08_Reference_Tables` (`Send_Status`) | `NCF` / `NCF-RTN` / `OTH` / `OTH-RTN` (ทำ `Send` ได้เฉพาะ `Family`; หลังส่งออก `NxLife_Status` เป็น `Friends` หรือ `Bye`) |
+| `Send_Status` | Enum | Optional | สถานะการส่งออกล่าสุด | Ref `06_Reference_Tables` (`Send_Status`) | `NCF` / `NCF-RTN` / `OTH` / `OTH-RTN` (ทำ `Send` ได้เฉพาะ `Family`; หลังส่งออก `NxLife_Status` เป็น `Friends` หรือ `Bye`) |
 | `Email` | String | Optional | อีเมลติดต่อ | — | ตรวจรูปแบบอีเมลเมื่อมีค่า |
 | `Phone` | String (Text) | Optional | เบอร์โทรศัพท์หลัก | — | เก็บเป็น Plain Text เพื่อรักษาเลข `0` นำหน้า |
 | `Member_Note` | String | Optional | หมายเหตุทั่วไปเกี่ยวกับสมาชิก | — | ใช้บันทึกข้อมูลเสริมทั่วไป/ครอบครัวแทนการเพิ่มคอลัมน์เฉพาะ (ห้ามใส่ข้อมูลอภิบาลลับระดับ Care Update) |
@@ -229,12 +210,12 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `Care_ID` | String | Required | รหัส Group หรือ Care | **PK** | Unique เช่น `GRP_01`, `CARE_001`, `CARE_UNASSIGNED`, `CARE_INDY`, `CARE_KIDS` |
 | `Unit_Type` | Enum | Required | ระดับหน่วย | — | `GROUP` (3 Groups ระดับบน) / `CARE` (กลุ่มแคร์ระดับล่าง) |
-| `Care_Type` | Enum | Required | ประเภทกลุ่ม | Ref `08_Reference_Tables` (`Care_Type`) | `REGULAR` (แคร์อภิบาลปกติ) / `KIDS` / `INDY` / `UNASSIGNED` (Default) / `NONE` — ใช้แยกนับในรายงาน/Dashboard |
+| `Care_Type` | Enum | Required | ประเภทกลุ่ม | Ref `06_Reference_Tables` (`Care_Type`) | `REGULAR` (แคร์อภิบาลปกติ) / `KIDS` / `INDY` / `UNASSIGNED` (Default) / `NONE` — ใช้แยกนับในรายงาน/Dashboard |
 | `Parent_Care` | String | Conditional | รหัสกลุ่มแม่ (Group) | **Self-FK** → `04_Care_Groups.Care_ID` | ว่างเมื่อ `Unit_Type = GROUP`; อ้างอิง 1 ใน 3 Group เมื่อเป็น `CARE` ปกติ |
 | `Care_Name` | String | Required | ชื่อ Group / Care | — | เช่น ชื่อแคร์, `IndyCare`, `ยังไม่กำหนดแคร์` |
 | `Leader_Person_ID` | UUID | Conditional | รหัสบุคคลของหัวหน้าหลัก | **FK** → `01_Members.Person_ID` | 1 Care มีหัวหน้าหลักเพียง 1 คน (ไม่มี Co-Leader); ว่างได้สำหรับกลุ่มพิเศษ (ดึง `M_ID`/ชื่อผ่าน `PersonResolver`) |
 | `Care_Description` | String | Optional | รายละเอียดกลุ่ม | — | เช่น วันเวลาประชุม หรือลักษณะกลุ่ม |
-| `Care_Status` | String | Required | สถานภาพกลุ่ม | Ref `08_Reference_Tables` (`Care_Status`) | เช่น เปิดรับสมาชิก / ปิดชั่วคราว |
+| `Care_Status` | String | Required | สถานภาพกลุ่ม | Ref `06_Reference_Tables` (`Care_Status`) | เช่น เปิดรับสมาชิก / ปิดชั่วคราว |
 | `Is_Active` | Boolean | Required | เปิดใช้งานหรือไม่ | — | `TRUE` / `FALSE` |
 | `Created_At` | DateTime | Required | วันที่สร้างกลุ่ม | — | อัตโนมัติ |
 | `Updated_At` | DateTime | Required | วันที่แก้ไขล่าสุด | — | อัตโนมัติ |
@@ -247,8 +228,8 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `TRN_ID` | UUID / String | Required | รหัสรายการแต่งตั้งบทบาท | **PK** | Unique (มาตรฐาน `TRN_ID` เดียวกันทุกตารางลูก) |
 | `Person_ID` | UUID | Required | รหัสบุคคลผู้ดำรงตำแหน่ง | **FK** → `01_Members.Person_ID` | 1 คนมีได้หลายแถวตามการแต่งตั้ง (ดึง `M_ID`/ชื่อผ่าน `PersonResolver`) |
-| `Role_Type` | String | Required | ประเภทบทบาท | Ref `08_Reference_Tables` (`Leadership_Role`) | เช่น อภิบาล, พี่เลี้ยง, พันธกิจ |
-| `Role_Level` | Enum | Required | ระดับผู้นำ | Ref `08_Reference_Tables` (`Mentor_Level`) | `Mentor` / `CL` / `GL` / `Pastor` |
+| `Role_Type` | String | Required | ประเภทบทบาท | Ref `06_Reference_Tables` (`Leadership_Role`) | เช่น อภิบาล, พี่เลี้ยง, พันธกิจ |
+| `Role_Level` | Enum | Required | ระดับผู้นำ | Ref `06_Reference_Tables` (`Mentor_Level`) | `Mentor` / `CL` / `GL` / `Pastor` |
 | `Start_Date` | Date | Required | วันที่เริ่มดำรงบทบาท | — | `YYYY-MM-DD` |
 | `End_Date` | Date | Optional | วันที่สิ้นสุดบทบาท | — | ว่าง = ยังดำรงตำแหน่งอยู่ |
 | `Is_Active` | Boolean | Required | ยังดำรงบทบาทหรือไม่ | — | หากมี `End_Date` ที่ผ่านมาแล้วต้องเป็น `FALSE` |
@@ -283,7 +264,7 @@
 | `Person_ID` | UUID | Required | รหัสบุคคล | **FK** → `01_Members.Person_ID` | 1 คนมีได้หลายประวัติ (ส่งออก -> กลับมา -> ส่งออก; ต้องเป็นสมาชิกที่เคยมีสถานะ `Family`, ดึง `M_ID` ผ่าน `PersonResolver`) |
 | `Event_Type` | Enum | Required | ประเภทเหตุการณ์ | — | `SEND` (ส่งออก) / `RETURN` (กลับมา) |
 | `Event_Date` | Date | Required | วันที่ส่งออกหรือกลับมา | — | `YYYY-MM-DD` |
-| `Send_Status_Code` | Enum | Required | รหัสสถานะการส่งต่อ | Ref `08_Reference_Tables` (`Send_Status`) | `NCF` / `OTH` (สำหรับ `SEND`), `NCF-RTN` / `OTH-RTN` (สำหรับ `RETURN`) |
+| `Send_Status_Code` | Enum | Required | รหัสสถานะการส่งต่อ | Ref `06_Reference_Tables` (`Send_Status`) | `NCF` / `OTH` (สำหรับ `SEND`), `NCF-RTN` / `OTH-RTN` (สำหรับ `RETURN`) |
 | `GotoChurch` | String | Optional | คริสตจักรปลายทางที่ส่งไป | — | Required เมื่อ `Event_Type = SEND` |
 | `Result_NxLife_Status` | Enum | Required | สถานภาพ NxLife หลังเกิดเหตุการณ์ | — | หลัง `SEND` ต้องเป็น `Friends` หรือ `Bye`; หลัง `RETURN` เป็น `Friends` หรือ `Family` |
 | `Memo` | String | Optional | บันทึกเพิ่มเติม | — | — |
@@ -301,7 +282,7 @@
 | `TRN_ID` | UUID / String | Required | รหัสรายการติดต่อ | **PK** | Unique (มาตรฐาน `TRN_ID` เดียวกันทุกตารางลูก) |
 | `Person_ID` | UUID | Required | รหัสบุคคล | **FK** → `01_Members.Person_ID` *(หรือ `Visitors`)* | รองรับทั้ง Member และ Visitor (ดึง `M_ID`/ชื่อผ่าน `PersonResolver`) |
 | `Interaction_Date` | DateTime | Required | วันเวลาที่ติดต่อ | — | ISO-8601 |
-| `Interaction_Type` | String | Required | ประเภทการติดต่อ | Ref `08_Reference_Tables` (`Interaction_Type`) | เลือกจาก Dropdown มาตรฐาน |
+| `Interaction_Type` | String | Required | ประเภทการติดต่อ | Ref `06_Reference_Tables` (`Interaction_Type`) | เลือกจาก Dropdown มาตรฐาน |
 | `Note_Content` | String | Required | รายละเอียดการติดต่อ | — | ข้อความทั่วไป ห้ามใส่บันทึกอภิบาลลับระดับ Care Update |
 | `Note_Tag` | String | Optional | ป้ายกำกับสำหรับค้นหา | — | เช่น `Event`, `Followup`, `Register` |
 | `Attachment_Drive_ID` | String | Optional | รหัสไฟล์แนบบน Google Drive | Ref Google Drive File ID | เก็บเฉพาะ File ID |

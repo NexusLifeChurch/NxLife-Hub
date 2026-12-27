@@ -119,7 +119,7 @@ console.log(`Send w/ non-Fri/Bye  : ${sendStatusWarnings} (verify SEND/RETURN vs
 console.log(`Missing Source_Code  : ${missingSource}`);
 console.log(`Pending Church_Code  : ${pendingChurchCode} (starts with '(')`);
 console.log(`Missing Current_Care : ${missingCare} (default to CARE_UNASSIGNED)`);
-console.log('Suggested 06_Sys_Sequences seed:');
+console.log('Suggested 04_Sys_Sequences seed:');
 for (const [key, value] of [...maxSeqByYear.entries()].sort()) {
   console.log(`  ${key} -> ${value}`);
 }

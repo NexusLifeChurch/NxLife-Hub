@@ -1,9 +1,10 @@
 /**
  * Swappable Data Repository Contract
- * Phase 1 uses SheetsAdapter backed by the 2 approved Core Workbooks:
+ * Phase 1 uses SheetsAdapter backed by:
  *  - CORE_SYSTEM  (NxLife_Core_System — 8 sheets)
  *  - CORE_MEMBERS (NxLife_Core_Members — 9 sheets incl. API-restricted 03_Faith_Profile & 09_Line_Profiles)
- * Future Plug-in App workbooks (Visitors, Events, Growth, Care Updates) extend WorkbookKey when designed.
+ *  - APP_VISITORS (NxLife_App_Visitors — 1 sheet: 01_Visitors)
+ * Future Plug-in App workbooks (Events, Growth, Care Updates) extend WorkbookKey when designed.
  */
 export interface QueryOptions {
   includeDeleted?: boolean;
@@ -23,4 +24,4 @@ export interface DataAdapter {
   ): T;
 }
 
-export type WorkbookKey = 'CORE_SYSTEM' | 'CORE_MEMBERS';
+export type WorkbookKey = 'CORE_SYSTEM' | 'CORE_MEMBERS' | 'APP_VISITORS';

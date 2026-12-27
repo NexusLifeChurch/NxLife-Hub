@@ -18,9 +18,9 @@
 ## Confirmed Baseline (Summary)
 - **Frontend & Hosting:** Decoupled Static SPA (React + Vite + TypeScript) บน **GitHub Pages (ฟรี)** (`/NxLife-Hub/` + Hash Routing)
 - **Backend/API:** **Google Apps Script Web App JSON API** (`POST text/plain` เพื่อเลี่ยง CORS preflight)
-- **Database:** **Google Sheets 2 Core Workbooks** (`NxLife_Core_System` 8 Sheets + `NxLife_Core_Members` 9 Sheets รวม `03_Faith_Profile` แบบ API-restricted และ `09_Line_Profiles`) + **Plug-in App Workbooks** ที่จะออกแบบตอนพัฒนาแต่ละ App ภายใต้บัญชี **NxLife Gmail กลาง**
+- **Database:** **Google Sheets 2 Core Workbooks** (`NxLife_Core_System` **6 Sheets** + `NxLife_Core_Members` 9 Sheets) + **Plug-in App Workbook #1** (`NxLife_App_Visitors` 1 Sheet) ภายใต้บัญชี **NxLife Gmail กลาง**
 - **Monorepo:** ใช้ Repository `NxLife-Hub` ปัจจุบันเป็น Platform Monorepo ทั้ง 8 แอป
-- **Access Policy:** ระยะแรกเปิดใช้งานเฉพาะ **Admin** จนผ่าน **Cross-Care Isolation Test** แล้วจึงทยอยเปิด `CL` / ทีมงานอื่น; สมาชิกทั่วไปเช็กอินกิจกรรมผ่าน LINE LIFF / QR เฉพาะ; **Finance = Out of Scope**
+- **Access Policy (`NxLife-Hub App Center`):** Login ด้วย **Sign in with Google (`ADR-009`)** → ตรวจ `02_Sys_Users` Allowlist + **`03_Sys_User_Apps`** (App-level gatekeeper) ทุก Request บน GAS Backend; **แต่ละ App จัดการสิทธิ์ภายในตัวเอง** (ไม่ทำ Permission กลางทุกปุ่ม) — เริ่มเปิดเฉพาะ **Admin** จนผ่าน **Cross-Care Isolation Test** จึงเปิด `CL` / `FOLLOWER`; **Finance = Out of Scope**
 - **Identity:** `Person_ID` (UUID ถาวร) + `M_ID` รูปแบบ `MYYMM-0000` (ปี ค.ศ., Reset รายปี, ใช้กับ `Kids` ด้วย, `Bye` กลับมาใช้รหัสเดิม)
 - **Care Hierarchy:** `NxLife` -> **3 Groups** -> **หลาย Care** (ไม่มี Co-Leader) -> **Members & Visitors** (รองรับ `IndyCare`, `ยังไม่กำหนดแคร์`, `ไม่มีแคร์`, `Kids Care`)
 - **Design System:** **Nexus Soft 3D** (รองรับทั้ง **Light Mode** และ **Dark Mode**, สีสถานะ Soft Pastel/Muted และครบ 7 UI States)

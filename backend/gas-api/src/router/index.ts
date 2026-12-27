@@ -28,6 +28,7 @@ export function routeRequest(req: ApiRequest, requestId: string): ApiResponse<un
           version: 'v1',
           phase: 'phase-0-aligned-brd-v1',
           coreWorkbooks: ['CORE_SYSTEM', 'CORE_MEMBERS'],
+          pluginWorkbooks: ['APP_VISITORS'],
           careHierarchy: 'GROUP -> CARE -> MEMBER_OR_VISITOR',
         },
         requestId,

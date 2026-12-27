@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_APP_REGISTRY,
+  canAccessApp,
   formatMemberCode,
-  hasPermission,
   type AppRegistryEntry,
   type SessionUser,
 } from '@nxlife/shared-core';
@@ -23,11 +23,9 @@ const PREVIEW_ADMIN_USER: SessionUser = {
   email: 'admin-preview@nxlife.local',
   displayName: 'Phase 0 Preview Admin',
   authProvider: 'google',
-  roles: ['ADMIN'],
-  permissions: ['*'],
-  scopeLevel: 'ALL',
-  scopeCareIds: [],
+  isSystemAdmin: true,
   canExport: true,
+  allowedApps: [],
 };
 
 function readInitialTheme(): ThemeMode {
@@ -65,7 +63,7 @@ export function App() {
     const q = search.trim().toLowerCase();
     return DEFAULT_APP_REGISTRY.filter((app) => {
       if (app.status === 'HIDDEN') return false;
-      if (!hasPermission(PREVIEW_ADMIN_USER, app.requiredPermission)) return false;
+      if (!canAccessApp(PREVIEW_ADMIN_USER, app.appId)) return false;
       if (!q) return true;
       return (
         app.displayName.toLowerCase().includes(q) ||
@@ -116,7 +114,7 @@ export function App() {
                   <span className="nxl-badge nxl-badge--warning">Preview Mode (No Live PII)</span>
                 </div>
                 <h1 style={{ margin: 0, fontSize: 'clamp(1.5rem, 3vw, 2rem)', letterSpacing: '-0.02em' }}>
-                  NxLife Digital Platform
+                  NxLife-Hub App Center
                 </h1>
                 <p style={{ margin: '8px 0 0', color: 'var(--ink-secondary)', lineHeight: 1.6 }}>
                   ศูนย์กลางระบบนิเวศดิจิทัลสำหรับ <strong>Nexus Life Church</strong> — เชื่อมโยงทั้ง 8 แอปพลิเคชันด้วย
@@ -254,7 +252,7 @@ export function App() {
               ✦
             </span>
             <div style={{ textAlign: 'left' }}>
-              <div style={{ fontWeight: 700, fontSize: '1rem', lineHeight: 1.1 }}>NxLife-Hub</div>
+              <div style={{ fontWeight: 700, fontSize: '1rem', lineHeight: 1.1 }}>NxLife-Hub App Center</div>
               <div style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)' }}>Nexus Life Church</div>
             </div>
           </button>

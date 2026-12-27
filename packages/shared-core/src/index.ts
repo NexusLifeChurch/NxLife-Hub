@@ -20,6 +20,8 @@ export type AppId =
 /** Approved BRD v1.0 Domain Enums */
 export type NxLifeStatus = 'Friends' | 'Family' | 'Kids' | 'Bye';
 
+export type VisitorStatus = 'New' | 'Assigned' | 'In Progress' | 'Deciding' | 'Converted' | 'Closed';
+
 export type SendStatus = 'NCF' | 'NCF-RTN' | 'OTH' | 'OTH-RTN';
 
 export type SendEventType = 'SEND' | 'RETURN';
@@ -51,9 +53,16 @@ export interface AppRegistryEntry {
   accentVar: '--accent-primary' | '--accent-positive' | '--accent-soft' | '--status-info-fg';
   routePath: string;
   category: 'Core' | 'People' | 'Growth' | 'Operations' | 'Insights';
-  requiredPermission: string;
   sortOrder: number;
   status: AppStatus;
+}
+
+export interface AllowedAppAccess {
+  appId: string;
+  /** Optional per-app role owned by each App (e.g. ADMIN / FOLLOWER / CL / TEAM_TRAINING) */
+  appRole: string;
+  /** Optional care scope used only by apps that restrict care access */
+  scopeCareIds: string[];
 }
 
 export interface SessionUser {
@@ -62,14 +71,12 @@ export interface SessionUser {
   email: string;
   displayName: string;
   authProvider: 'google' | string;
-  roles: RoleCode[] | string[];
-  permissions: string[];
-  scopeLevel: ScopeLevel;
-  scopeCareIds: string[];
+  isSystemAdmin: boolean;
   canExport: boolean;
+  allowedApps: AllowedAppAccess[];
 }
 
-/** Core Workbook 1 Sheet Records (NxLife_Core_System) */
+/** Core Workbook 1 Sheet Records (NxLife_Core_System — 6 Sheets) */
 export interface SysUserRecord {
   userId: string;
   personId: string;
@@ -77,37 +84,25 @@ export interface SysUserRecord {
   displayName: string;
   authProvider: 'google' | string;
   authSubject: string;
+  isSystemAdmin: boolean;
+  canExport: boolean;
   isActive: boolean;
   lastLoginAt: string;
   createdAt: string;
   updatedAt: string;
 }
 
-export interface SysRoleRecord {
-  roleId: string;
-  roleCode: RoleCode;
-  roleName: string;
-  scopeLevel: ScopeLevel;
-  canExport: boolean;
-  isActive: boolean;
-}
-
-export interface SysUserRoleRecord {
-  userRoleId: string;
+/** Replaces the former 3 RBAC tables: controls App Center access per user */
+export interface SysUserAppRecord {
+  trnId: string;
   userId: string;
-  roleId: string;
-  scopeCareIds: string[];
-  assignedBy: string;
-  isActive: boolean;
-  createdAt: string;
-}
-
-export interface SysRolePermissionRecord {
-  permId: string;
-  roleId: string;
   appId: string;
-  actionKey: string;
-  isAllowed: boolean;
+  appRole: string;
+  scopeCareIds: string[];
+  isActive: boolean;
+  assignedBy: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface SysSequenceRecord {
@@ -280,9 +275,42 @@ export interface LineProfileRecord {
   updatedAt: string;
 }
 
-/** ADR-011 DTOs: Normal UI shows M_ID (hides Person_ID); Admin/Dev views may inspect Person_ID */
+/** Plug-in Workbook #1 Sheet Record (NxLife_App_Visitors -> 01_Visitors) */
+export interface VisitorRecord {
+  personId: string;
+  vId: string;
+  vTimestamp: string;
+  vSource: string;
+  vRef: string;
+  vName: string;
+  vAge: string;
+  vGender: string;
+  vLocation: string;
+  vInterest: string[];
+  tel: string;
+  visitorLineId: string;
+  email: string;
+  visitorStatus: VisitorStatus;
+  faithStatus: string;
+  churchStatus: string;
+  currentCareId: string;
+  followerPersonId: string;
+  vNextDate: string;
+  vNote: string;
+  vEndNote: string;
+  vEndDate: string;
+  pdpaConsentAt: string;
+  pdpaConsentVersion: string;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy: string;
+  deletedAt: string;
+}
+
+/** ADR-011 DTOs: Normal UI shows M_ID / V_ID (hides Person_ID); Admin/Dev views may inspect Person_ID */
 export interface ResolvedPersonView {
   mId: string | null;
+  vId: string | null;
   isVisitor: boolean;
   displayName: string;
   nickname: string;
@@ -310,8 +338,9 @@ export interface ApiResponse<T> {
   };
 }
 
-/** Approved Member Code Format: MYYMM-0000 (CE year, month 01-12, yearly reset sequence) */
+/** Approved Code Formats: MYYMM-0000 & VYYMM-0000 (CE year, month 01-12, yearly reset sequence) */
 export const MEMBER_CODE_REGEX = /^M(\d{2})(0[1-9]|1[0-2])-(\d{4})$/;
+export const VISITOR_CODE_REGEX = /^V(\d{2})(0[1-9]|1[0-2])-(\d{4})$/;
 
 /**
  * Formats a Member Code according to BRD v1.0 / ADR-005: MYYMM-0000
@@ -329,12 +358,36 @@ export function isValidMemberCode(code: string): boolean {
 }
 
 /**
- * Checks whether a user session holds a required permission.
+ * Formats a Visitor Code according to ADR-012: VYYMM-0000
+ * Example: formatVisitorCode(2026, 12, 1) => "V2612-0001"
  */
-export function hasPermission(user: SessionUser | null, permission: string): boolean {
-  if (!user) return false;
-  if (user.permissions.includes('*')) return true;
-  return user.permissions.includes(permission);
+export function formatVisitorCode(yearCE: number, month: number, yearlySequence: number): string {
+  const yy = String(yearCE).slice(-2).padStart(2, '0');
+  const mm = String(month).padStart(2, '0');
+  const seq = String(yearlySequence).padStart(4, '0');
+  return `V${yy}${mm}-${seq}`;
+}
+
+export function isValidVisitorCode(code: string): boolean {
+  return VISITOR_CODE_REGEX.test(code.trim().toUpperCase());
+}
+
+/**
+ * Returns the user's App Center access entry for a given appId (or null if denied).
+ */
+export function getAppAccess(user: SessionUser | null, appId: string): AllowedAppAccess | null {
+  if (!user) return null;
+  if (user.isSystemAdmin) {
+    return { appId, appRole: 'ADMIN', scopeCareIds: [] };
+  }
+  return user.allowedApps.find((entry) => entry.appId === appId) ?? null;
+}
+
+/**
+ * Checks whether a user can open a given app from NxLife-Hub App Center.
+ */
+export function canAccessApp(user: SessionUser | null, appId: string): boolean {
+  return getAppAccess(user, appId) !== null;
 }
 
 /**
@@ -351,7 +404,6 @@ export const DEFAULT_APP_REGISTRY: AppRegistryEntry[] = [
     accentVar: '--accent-positive',
     routePath: '/visitors',
     category: 'People',
-    requiredPermission: 'visitors:read',
     sortOrder: 10,
     status: 'BETA',
   },
@@ -364,7 +416,6 @@ export const DEFAULT_APP_REGISTRY: AppRegistryEntry[] = [
     accentVar: '--accent-primary',
     routePath: '/members',
     category: 'People',
-    requiredPermission: 'members:read',
     sortOrder: 20,
     status: 'BETA',
   },
@@ -377,7 +428,6 @@ export const DEFAULT_APP_REGISTRY: AppRegistryEntry[] = [
     accentVar: '--accent-soft',
     routePath: '/care',
     category: 'People',
-    requiredPermission: 'care:read',
     sortOrder: 30,
     status: 'BETA',
   },
@@ -390,7 +440,6 @@ export const DEFAULT_APP_REGISTRY: AppRegistryEntry[] = [
     accentVar: '--accent-positive',
     routePath: '/journey',
     category: 'Growth',
-    requiredPermission: 'journey:read',
     sortOrder: 40,
     status: 'BETA',
   },
@@ -403,7 +452,6 @@ export const DEFAULT_APP_REGISTRY: AppRegistryEntry[] = [
     accentVar: '--status-info-fg',
     routePath: '/training',
     category: 'Growth',
-    requiredPermission: 'training:read',
     sortOrder: 50,
     status: 'BETA',
   },
@@ -416,7 +464,6 @@ export const DEFAULT_APP_REGISTRY: AppRegistryEntry[] = [
     accentVar: '--accent-primary',
     routePath: '/events',
     category: 'Operations',
-    requiredPermission: 'events:read',
     sortOrder: 60,
     status: 'BETA',
   },
@@ -429,7 +476,6 @@ export const DEFAULT_APP_REGISTRY: AppRegistryEntry[] = [
     accentVar: '--accent-soft',
     routePath: '/dashboard',
     category: 'Insights',
-    requiredPermission: 'dashboard:read',
     sortOrder: 70,
     status: 'BETA',
   },

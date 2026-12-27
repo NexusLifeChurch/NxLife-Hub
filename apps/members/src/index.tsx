@@ -11,7 +11,7 @@ export function MembersApp({ onBack }: { onBack: () => void }) {
       phase="Phase 1 (MVP)"
       highlights={[
         'นำเข้าข้อมูลสมาชิกเดิม ~450 คนจากสำเนา Google Sheets แบบ Non-Destructive',
-        'ออกรหัส MYYMM-0000 อัตโนมัติด้วย 06_Sys_Sequences + LockService ป้องกันเลขซ้ำ',
+        'ออกรหัส MYYMM-0000 อัตโนมัติด้วย 04_Sys_Sequences + LockService ป้องกันเลขซ้ำ',
         'รองรับ Church_Code, Current_Care_ID, ประวัติที่อยู่ และประวัติการส่งออก (Send/Return)',
       ]}
       onBack={onBack}

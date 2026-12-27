@@ -13,10 +13,8 @@
 
 ```mermaid
 erDiagram
-    SYS_USERS ||--o{ SYS_USER_ROLES : "multi-role"
-    SYS_ROLES ||--o{ SYS_USER_ROLES : "assigned"
-    SYS_ROLES ||--o{ SYS_ROLE_PERMISSIONS : "grants"
-    SYS_APPS ||--o{ SYS_ROLE_PERMISSIONS : "controls"
+    SYS_USERS ||--o{ SYS_USER_APPS : "opens apps"
+    SYS_APPS ||--o{ SYS_USER_APPS : "registered in App Center"
     MEMBERS ||--o| SYS_USERS : "optional login via Person_ID"
     MEMBERS ||--o{ ADDRESSES : "Person_ID"
     MEMBERS ||--o| FAITH_PROFILE : "Person_ID (API restricted)"
@@ -31,18 +29,16 @@ erDiagram
 
 ---
 
-## 1. `NxLife_Core_System` (8 Sheets — ระบบกลาง, สิทธิ์ และ Master Data)
+## 1. `NxLife_Core_System` (6 Sheets — App Center, สิทธิ์เปิดแอป และ Master Data)
 
 | Sheet | คอลัมน์หลัก (Columns) | หน้าที่และกติกา |
 | :--- | :--- | :--- |
-| **`01_Sys_Apps`** | `App_ID`, `App_Name_EN`, `App_Name_TH`, `Description`, `Icon_Key`, `Route_Path`, `Category`, `Required_Permission`, `Sort_Order`, `Status`, `Updated_At` | ทะเบียน App Launcher แบบ Plug & Play (เพิ่มแอปใหม่ = เพิ่ม 1 แถว) |
-| **`02_Sys_Users`** | `User_ID`, `Person_ID`, `Email`, `Display_Name`, `Auth_Provider`, `Auth_Subject`, `Is_Active`, `Last_Login_At`, `Created_At`, `Updated_At` | Allowlist ผู้มีสิทธิ์ Login เข้า Hub (ระยะแรกเฉพาะ Admin, แยกจาก `05_Leadership_Roles`) |
-| **`03_Sys_Roles`** | `Role_ID`, `Role_Code`, `Role_Name`, `Scope_Level` (`ALL`/`GROUP`/`CARE`/`SELF`), `Can_Export` (`Boolean: TRUE/FALSE`), `Is_Active` | นิยามบทบาท (`ADMIN`, `PASTOR`, `GL`, `CL`, `REGISTRAR`, `TEAM_TRAINING`, `TEAM_VISITORS`, `TEAM_EVENTS`) |
-| **`04_Sys_User_Roles`** | `User_Role_ID`, `User_ID`, `Role_ID`, `Scope_Care_IDs`, `Assigned_By`, `Is_Active`, `Created_At` | รองรับ Multi-Role และขอบเขต `Group`/`Care` ที่แต่ละคนรับผิดชอบ |
-| **`05_Sys_Role_Permissions`** | `Perm_ID`, `Role_ID`, `App_ID`, `Action_Key`, `Is_Allowed` | สิทธิ์ระดับแอปและ Action (ตรวจที่ฝั่ง GAS Server ทุกคำขอ) |
-| **`06_Sys_Sequences`** | `Sequence_Key` (`MEM_2026`), `Current_Value`, `Updated_At` | ตัวรันเลข `MYYMM-0000` แยกปี ค.ศ. ครอบด้วย `LockService` ห้ามซ้ำ |
-| **`07_Sys_Audit_Logs`** | `Log_ID`, `Timestamp`, `Actor_User_ID`, `Action`, `Target_Sheet`, `Target_ID`, `Result`, `Detail_JSON` | ประวัติ Login, แก้ไขข้อมูล, เปิดดู `03_Faith_Profile`, ย้ายแคร์, Export |
-| **`08_Reference_Tables`** | `Ref_ID`, `Ref_Category`, `Ref_Code`, `Ref_Name_TH`, `Ref_Name_EN`, `Sort_Order`, `Is_Active` | ค่ามาตรฐานกลาง (`Gender`, `NxLife_Status`, `NxBkk_Status`, `Church_Code`, `Send_Status`, `Source_Code`, `Interaction_Type`, `Care_Type`, `Care_Status`, `Leadership_Role`, `Mentor_Level`) |
+| **`01_Sys_Apps`** | `App_ID`, `App_Name_EN`, `App_Name_TH`, `Description`, `Icon_Key`, `Route_Path`, `Category`, `Sort_Order`, `Status`, `Updated_At` | ทะเบียน **NxLife-Hub App Center** แบบ Plug & Play (เพิ่มแอปใหม่ = เพิ่ม 1 แถว) |
+| **`02_Sys_Users`** | `User_ID`, `Person_ID`, `Email`, `Display_Name`, `Auth_Provider`, `Auth_Subject`, `Is_System_Admin`, `Can_Export`, `Is_Active`, `Last_Login_At`, `Created_At`, `Updated_At` | Allowlist บัญชี **Sign in with Google** (แยกจาก `05_Leadership_Roles`) |
+| **`03_Sys_User_Apps`** | `TRN_ID`, `User_ID`, `App_ID`, `App_Role` *(Optional)*, `Scope_Care_IDs` *(Optional)*, `Is_Active`, `Assigned_By`, `Created_At`, `Updated_At` | **ตารางสิทธิ์กลางเดียว** (แทน 3 ตาราง RBAC เดิม) — คุมว่า User ไหนเปิด App ไหนได้; GAS ตรวจทุก Request; สิทธิ์ย่อยภายในให้แต่ละ App จัดการเอง |
+| **`04_Sys_Sequences`** | `Sequence_Key` (`MEM_2026`, `VIS_2026`), `Current_Value`, `Updated_At` | ตัวรันเลข `MYYMM-0000` และ `VYYMM-0000` แยกปี ค.ศ. ครอบด้วย `LockService` ห้ามซ้ำ |
+| **`05_Sys_Audit_Logs`** | `Log_ID`, `Timestamp`, `Actor_User_ID`, `Action`, `Target_Sheet`, `Target_ID`, `Result`, `Detail_JSON` | ประวัติ Login, แก้ไขข้อมูล, เปิดดู `03_Faith_Profile`, ย้ายแคร์, Export (`Target_ID` = Internal ID) |
+| **`06_Reference_Tables`** | `Ref_ID`, `Ref_Category`, `Ref_Code`, `Ref_Name_TH`, `Ref_Name_EN`, `Sort_Order`, `Is_Active` | ค่ามาตรฐานกลาง 159 แถว (`Gender` รวม `U`, `NxLife_Status`, `NxBkk_Status`, `Church_Code`, `Send_Status`, `Source_Code` 9 ค่าจริง, `Interaction_Type`, `Care_Type`, `Care_Status`, `Leadership_Role` รวม `FOLLOWER`, `Mentor_Level`, `Age_Range`, `Visitor_Interest`, `Visitor_Status`, `Faith_Status`, `Church_Status`, `Location_Code` 77 จังหวัด + 7 ทวีป) |
 
 ---
 
@@ -62,8 +58,14 @@ erDiagram
 
 ---
 
-## 3. Future Plug-in App Workbooks (ยังไม่สร้าง — ออกแบบเมื่อเริ่มแต่ละ App)
-- `NxLife_App_Visitors` (เมื่อพัฒนาแอป `Visitors`)
+## 3. Approved Plug-in App Workbook #1: `NxLife_App_Visitors` (1 Sheet)
+ดูรายละเอียดรายฟิลด์ฉบับเต็มที่ [`./visitors-data-dictionary-v1.0.md`](./visitors-data-dictionary-v1.0.md)
+
+| Sheet | คอลัมน์ (28 คอลัมน์ `A`–`AB`) | หมายเหตุและกติกา |
+| :--- | :--- | :--- |
+| **`01_Visitors`** | `Person_ID` *(PK, UUID)*, `V_ID` *(Unique, `VYYMM-0000`)*, `V_Timestamp`, `V_Source`, `V_Ref`, `V_Name`, `V_Age`, `V_Gender`, `V_Location`, `V_Interest` *(JSON Array)*, `Tel`, `Visitor_LINE_ID`, `Email`, `Visitor_Status`, `Faith_Status`, `Church_Status`, `Current_Care_ID`, `Follower_Person_ID`, `V_Next_Date`, `V_Note`, `V_End_Note`, `V_End_Date`, `PDPA_Consent_At`, `PDPA_Consent_Version`, `Created_At`, `Updated_At`, `Updated_By`, `Deleted_At` | Workflow: `New → Assigned → In Progress → Deciding → Converted / Closed`; `Converted` ต้อง Confirm ด้วย `M_ID` ใน `01_Members`; `Closed` บังคับกรอก `V_End_Note` + `V_End_Date`; Follow-up รายครั้งบันทึกลง `08_Member_Interactions` ด้วย `Person_ID` |
+
+## 4. Future Plug-in App Workbooks (ยังไม่สร้าง — ออกแบบเมื่อเริ่มแต่ละ App)
 - `NxLife_App_Events` (เมื่อพัฒนาแอป `Events` — แยกไฟล์เพราะแถว Check-in เติบโตเร็ว)
 - `NxLife_App_Growth` (เมื่อพัฒนาแอป `Journey` & `Training`)
 - `NxLife_App_Care` (เมื่อเริ่มเก็บบันทึก `Care Update` / คำอธิษฐานที่อ่อนไหวสูง)

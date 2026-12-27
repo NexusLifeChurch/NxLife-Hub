@@ -24,11 +24,12 @@
 1. **`Person_ID` (รหัสสุ่มมาตรฐานสากล UUID / ULID):** เป็น **Primary/Foreign Key ถาวร** เชื่อมโยงบุคคล 1 คนข้ามทุกตารางและทุกแอป ออกให้ตั้งแต่วันที่เป็น `Visitor`
 2. **`Visitors` -> `Members` Lifecycle:**
    - ผู้ที่เข้ามาใหม่ในโครงการต่าง ๆ (เช่น `Alpha Course`, `ConnectGroup`) ลงทะเบียนเป็น **Visitor** ได้รับ `Person_ID` และสามารถสังกัดกลุ่ม `Care` ได้เลยแม้ยังไม่เป็นสมาชิก
-   - เมื่อทีมดูแลคัดกรองและสรุปว่าไปต่อ -> สมัครเข้าเป็น `Members` และออกรหัส **`M_ID` (`MYYMM-0000`)** บน **`Person_ID` เดิม** (ประวัติทั้งหมดต่อเนื่อง) หากไม่ไปต่อก็ยุติในฝั่ง `Visitors`
+   - **Workflow `Visitors` (`NxLife_App_Visitors` — `ADR-012`):** ออกรหัส **`V_ID` (`VYYMM-0000`)** คู่ขนานกับ `M_ID` (คุมด้วย `VIS_YYYY` + `LockService`) ตามขั้นตอน `New → Assigned → In Progress [บังคับ V_Next_Date] → Deciding [ไม่ต้องมี V_Next_Date] → Converted / Closed` (หรือข้ามจาก `New` ไป `Converted`/`Closed` ได้ทันที) โดย `Converted` ต้อง **Confirm ด้วย `M_ID` ใน `01_Members`** บน `Person_ID` เดิม, `Closed` บังคับกรอก `V_End_Note` + `V_End_Date`, และ `Follower` บันทึกการคุยรายครั้งใน `08_Member_Interactions`
+   - ดูรายละเอียดที่ [`../schemas/visitors-data-dictionary-v1.0.md`](../schemas/visitors-data-dictionary-v1.0.md)
 3. **รูปแบบและกติการหัสสมาชิก `M_ID` (`MYYMM-0000`):**
    - ตัวอย่าง `M2204-0014`: `M` = Member, `22` = ปี ค.ศ. 2022, `04` = เดือนเมษายน, `0014` = ลำดับสมาชิกคนที่ 14 ของปี 2022
    - ลำดับรันต่อเนื่องตลอดปี ค.ศ. (ไม่ Reset รายเดือน) และเริ่มนับใหม่เมื่อขึ้นปี ค.ศ. ใหม่ (1 ม.ค.)
-   - **ห้ามใช้รหัสซ้ำ** แม้สมาชิกออกจากระบบไปแล้ว และต้องป้องกันเลขซ้ำด้วย `LockService` + `06_Sys_Sequences`
+   - **ห้ามใช้รหัสซ้ำ** แม้สมาชิกออกจากระบบไปแล้ว และต้องป้องกันเลขซ้ำด้วย `LockService` + `04_Sys_Sequences`
    - **สมาชิกเก่าที่เคย `Bye` แล้วกลับมาใหม่:** ใช้ **`M_ID` เดิม** บน `Person_ID` เดิม (ปรับสถานะกลับ)
    - **กลุ่มเด็ก (`Kids`):** ใช้รหัส **`MYYMM-0000`** ระบบเดียวกับผู้ใหญ่
    - **ครอบครัว / ข้อมูลเสริมอื่น ๆ:** ยังไม่สร้าง `Family_ID` หรือคอลัมน์เฉพาะเพิ่มเติม — บันทึกใน `Member_Note`
@@ -59,15 +60,20 @@
 - **กติกาการย้ายแคร์:** 1 คนมีแคร์ปัจจุบันได้เพียง 1 กลุ่ม โดยเก็บ **`Current_Care_ID`** ไว้ใน **`01_Members`** (และใน `Visitors` ในอนาคต) เพื่อให้การันตี "1 คน 1 แคร์" และนับจำนวนสมาชิกแคร์ได้ทันที เมื่อ Admin ทำรายการเข้า/ย้าย/ออกจากแคร์ ระบบบันทึกประวัติพร้อมเหตุผล (`Reason`) ลง **`06_Care_History`** แบบ Atomic ภายใต้ `LockService` — **ดำเนินการได้เฉพาะ Admin เท่านั้น**
 - **บันทึกอภิบาล (`Care Update` / คำอธิษฐาน):** ขั้นนี้ยังไม่เก็บ (อนาคตเมื่อพัฒนาจะจำกัดสิทธิ์อ่านเฉพาะ `CL` ของแคร์นั้น + `GL` ของ Group นั้น + `Pastor`)
 
-### 2.4 บทบาท สิทธิ์การใช้งาน และความเป็นส่วนตัว (RBAC, Staged Rollout & PDPA)
-- **แยกสิทธิ์ Login ออกจาก `05_Leadership_Roles`:** `Leadership_Roles` เก็บประวัติการแต่งตั้ง (`Mentor` / `CL` / `GL` / `Pastor`) ส่วนสิทธิ์ Login ใน `NxLife-Hub` กำหนดแยกโดย Admin ใน `02_Sys_Users` (Sign in with Google + Allowlist)
-- **Multi-Role:** 1 บัญชีผู้ใช้ถือได้หลายบทบาทพร้อมกัน (รวมถึง `Team Training`)
-- **Staged Access Rollout:** ระยะแรกเปิดใช้งานเฉพาะ **Admin** ก่อน จนผ่านการทดสอบแยกขอบเขตแคร์ (**Cross-Care Isolation Test**) ว่า `CL` แคร์ A ดู/แก้ไขข้อมูลแคร์ B ไม่ได้แม้ยิง API โดยตรง แล้วจึงทยอยเปิดสิทธิ์ให้ `CL` และทีมงานอื่น
+### 2.4 บทบาท สิทธิ์การใช้งานแบบ 2 ชั้น (`NxLife-Hub App Center`) และความเป็นส่วนตัว
+- **Tier 1 — App Center Gatekeeper:** ผู้ใช้ Login ด้วย **Sign in with Google (`ADR-009`)** เข้าประตูหลัก **`NxLife-Hub App Center`** → ระบบตรวจ Allowlist (`02_Sys_Users`) และตารางสิทธิ์เปิดแอปเดียว **`03_Sys_User_Apps`** (แทน 3 ตาราง RBAC เดิม) แสดงเฉพาะ App ที่อนุญาต
+- **Tier 2 — Per-App Permission Ownership:** แต่ละ App รับผิดชอบสิทธิ์ย่อยภายในตัวเองตามความจำเป็น (ไม่บังคับสร้าง Permission กลางทุกปุ่ม) เช่น:
+  - `Members`: ระยะแรก Admin ใช้ได้ทุกฟังก์ชัน (หากอนาคตต้องการให้หัวหน้าแคร์ใช้ สามารถพัฒนา **`Members สำหรับหัวหน้าแคร์`** เป็นอีก App หนึ่งได้โดยไม่ต้องรื้อ `Members` เดิม)
+  - `Visitors`: แบ่ง `ADMIN` และ `FOLLOWER`
+  - `Care`: แบ่ง `ADMIN` และ `CL` (พร้อม `Scope_Care_IDs`)
+- **Server-Side Verification ทุก Request:** GAS Backend ตรวจ Google ID Token + `02_Sys_Users.Is_Active` + **`03_Sys_User_Apps`** (`User_ID` + `App_ID`) **ทุกครั้ง** ก่อนส่งให้ App Logic ป้องกันการเข้าผ่าน URL ตรงหรือเรียก API ข้ามทาง
+- **แยกสิทธิ์ Login ออกจาก `05_Leadership_Roles`:** `Leadership_Roles` เก็บประวัติการแต่งตั้ง (`Mentor` / `CL` / `GL` / `Pastor` / `FOLLOWER`)
+- **Staged Access Rollout:** ระยะแรกเปิดใช้งานเฉพาะ **Admin** ก่อน จนผ่านการทดสอบแยกขอบเขตแคร์ (**Cross-Care Isolation Test**) แล้วจึงทยอยเปิดให้ `CL` / `FOLLOWER` / ทีมงานอื่น
 - **Export & Soft Delete:**
-  - การ Export รายชื่อ (CSV/Excel): **เฉพาะ Admin และ Pastor/ผู้บริหาร** เท่านั้น
+  - การ Export รายชื่อ (CSV/Excel): เฉพาะบัญชีที่ `02_Sys_Users.Can_Export = TRUE` (`Admin` / `Pastor`)
   - การลบข้อมูล: ใช้ **Soft Delete (`Deleted_At`)** เสมอ (หากมีคำขอลบตาม PDPA ให้ Admin ทำ Anonymize เฉพาะราย)
   - บันทึก **`PDPA_Consent_At`** และ **`PDPA_Consent_Version`**
-  - **`07_Sys_Audit_Logs.Target_ID`** เก็บ Internal ID (`Person_ID` / `User_ID` / `TRN_ID`) เสมอ ส่วน `M_ID` เก็บใน `Detail_JSON`; และเพิ่ม **`Updated_By` (`UUID`)** ใน `02_Addresses`, `04_Care_Groups`, `05_Leadership_Roles`
+  - **`05_Sys_Audit_Logs.Target_ID`** เก็บ Internal ID (`Person_ID` / `User_ID` / `TRN_ID`) เสมอ ส่วน `M_ID` เก็บใน `Detail_JSON`; และเพิ่ม **`Updated_By` (`UUID`)** ใน `02_Addresses`, `04_Care_Groups`, `05_Leadership_Roles`
 
 ### 2.5 รอยต่อกับแอปในอนาคต (`Events`, `Training`, `Journey`)
 - **`Events` (Check-in 2 ช่องทาง):**
@@ -89,8 +95,8 @@
 ## 3. แผนการรวมและย้ายข้อมูลเดิม ~450 คน (5-Step Safe Migration Playbook)
 
 ดำเนินการบน **Staging Copy** ก่อนเสมอ (ไม่แก้ไขไฟล์ต้นฉบับ):
-1. **ขั้นที่ 1 — Master & Structure:** นำเข้า `08_Reference_Tables` → `04_Care_Groups` (3 Groups + แคร์ทั้งหมด + `IndyCare` / `ยังไม่กำหนดแคร์` / `ไม่มีแคร์` / `Kids Care`)
-2. **ขั้นที่ 2 — Core Members & `Person_ID`:** นำเข้า `01_Members` ~450 คน สร้าง **`Person_ID` (UUID)** 1-ต่อ-1 คู่กับ `M_ID` เดิม ยุบ `Source`, แปลง `Profile_Image` เป็น Drive File ID และตั้งค่าเริ่มต้น `06_Sys_Sequences` (`MEM_YYYY`) ให้ต่อจากเลขสูงสุดของแต่ละปี ค.ศ.
+1. **ขั้นที่ 1 — Master & Structure:** นำเข้า `06_Reference_Tables` → `04_Care_Groups` (3 Groups + แคร์ทั้งหมด + `IndyCare` / `ยังไม่กำหนดแคร์` / `ไม่มีแคร์` / `Kids Care`)
+2. **ขั้นที่ 2 — Core Members & `Person_ID`:** นำเข้า `01_Members` ~450 คน สร้าง **`Person_ID` (UUID)** 1-ต่อ-1 คู่กับ `M_ID` เดิม ยุบ `Source`, แปลง `Profile_Image` เป็น Drive File ID และตั้งค่าเริ่มต้น `04_Sys_Sequences` (`MEM_YYYY`) ให้ต่อจากเลขสูงสุดของแต่ละปี ค.ศ.
 3. **ขั้นที่ 3 — Linked Sheets (`XLOOKUP` ผูก `Person_ID` จาก `M_ID`):** นำเข้า `02_Addresses`, `03_Faith_Profile`, `05_Leadership_Roles`, `06_Care_History`, `07_Send_History`, `08_Member_Interactions` และ `09_Line_Profiles`
 4. **ขั้นที่ 4 — Reconciliation Check:** ตรวจไม่มี `M_ID` ลอย (Orphan), ตรวจ `Current_Care_ID` ของทุกคนใน `01_Members` (Default = `CARE_UNASSIGNED`), และตรวจ `Send_Status` สอดคล้องกับ `NxLife_Status` (`Friends` / `Bye`)
 5. **ขั้นที่ 5 — First Admin & Isolation Verification:** ตั้งบัญชี Admin คนแรกใน `02_Sys_Users` และทำ **Cross-Care Isolation Test** ให้ผ่านก่อนค่อยเปิดสิทธิ์ให้ `CL`
