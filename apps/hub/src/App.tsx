@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_APP_REGISTRY,
   canAccessApp,
@@ -6,7 +6,8 @@ import {
   type AppRegistryEntry,
   type SessionUser,
 } from '@nxlife/shared-core';
-import { EmptyState, ThemeToggle, type ThemeMode } from '@nxlife/shared-ui';
+import { createGasApiClient } from '@nxlife/api-client';
+import { EmptyState, ErrorState, LoadingState, ThemeToggle, type ThemeMode } from '@nxlife/shared-ui';
 import { VisitorsApp } from '../../visitors/src';
 import { MembersApp } from '../../members/src';
 import { CareApp } from '../../care/src';
@@ -14,8 +15,21 @@ import { JourneyApp } from '../../journey/src';
 import { TrainingApp } from '../../training/src';
 import { EventsApp } from '../../events/src';
 import { DashboardApp } from '../../dashboard/src';
+import {
+  clearStoredIdToken,
+  readStoredIdToken,
+  storeIdToken,
+} from './auth/googleSignIn';
+import { LoginScreen } from './auth/LoginScreen';
 
 const THEME_STORAGE_KEY = 'nxlife-theme';
+
+const GAS_API_URL = (import.meta.env.VITE_GAS_API_URL ?? '').trim();
+const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
+const USE_MOCK_DATA =
+  (import.meta.env.VITE_USE_MOCK_DATA ?? '').trim().toLowerCase() === 'true' ||
+  !GAS_API_URL ||
+  !GOOGLE_CLIENT_ID;
 
 const PREVIEW_ADMIN_USER: SessionUser = {
   userId: 'preview-admin',
@@ -39,11 +53,33 @@ const CUSTOM_ICON_APPS = new Set<string>([
   'dashboard',
 ]);
 
+const SUB_APP_ROUTES: Record<string, string> = {
+  '/visitors': 'visitors',
+  '/members': 'members',
+  '/care': 'care',
+  '/journey': 'journey',
+  '/training': 'training',
+  '/events': 'events',
+  '/dashboard': 'dashboard',
+};
+
 function getIconUrl(name: string): string {
   return `${import.meta.env.BASE_URL}icons/${name}.png`;
 }
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'NX';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 type DockTab = 'home' | 'search' | 'profile';
+
+interface HubLauncherResponse {
+  user: SessionUser;
+  apps: AppRegistryEntry[];
+}
 
 function readInitialTheme(): ThemeMode {
   const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -63,7 +99,50 @@ export function App() {
   const [activeDock, setActiveDock] = useState<DockTab>('home');
   const [showProfileCard, setShowProfileCard] = useState(false);
 
+  // Live Google Auth + GAS Launcher State (Phase 1A)
+  const [idToken, setIdToken] = useState<string | null>(() => (USE_MOCK_DATA ? null : readStoredIdToken()));
+  const [sessionUser, setSessionUser] = useState<SessionUser | null>(USE_MOCK_DATA ? PREVIEW_ADMIN_USER : null);
+  const [registryApps, setRegistryApps] = useState<AppRegistryEntry[]>(USE_MOCK_DATA ? DEFAULT_APP_REGISTRY : []);
+  const [isLoadingSession, setIsLoadingSession] = useState<boolean>(!USE_MOCK_DATA && Boolean(readStoredIdToken()));
+  const [authError, setAuthError] = useState<string | null>(null);
+
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const fetchLiveSession = useCallback(
+    async (tokenToVerify: string) => {
+      setIsLoadingSession(true);
+      setAuthError(null);
+      const client = createGasApiClient({
+        baseUrl: GAS_API_URL,
+        getToken: () => tokenToVerify,
+      });
+
+      const res = await client.call<HubLauncherResponse>('hub.launcher');
+      if (res.success && res.data) {
+        setSessionUser(res.data.user);
+        setRegistryApps(res.data.apps);
+        setIsLoadingSession(false);
+        return;
+      }
+
+      const code = res.error?.code ?? 'UNKNOWN';
+      if (code === 'UNAUTHORIZED') {
+        clearStoredIdToken();
+        setIdToken(null);
+      }
+      setSessionUser(null);
+      setRegistryApps([]);
+      setAuthError(res.error?.message ?? 'ไม่สามารถตรวจสอบสิทธิ์เข้าใช้งานได้');
+      setIsLoadingSession(false);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!USE_MOCK_DATA && idToken) {
+      void fetchLiveSession(idToken);
+    }
+  }, [idToken, fetchLiveSession]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -76,6 +155,21 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  const handleGoogleCredential = useCallback((credential: string) => {
+    storeIdToken(credential);
+    setIdToken(credential);
+  }, []);
+
+  const handleSignOut = useCallback(() => {
+    clearStoredIdToken();
+    setIdToken(null);
+    setSessionUser(null);
+    setRegistryApps([]);
+    setAuthError(null);
+    setShowProfileCard(false);
+    window.location.hash = '/';
+  }, []);
+
   const navigate = (path: string) => {
     window.location.hash = path;
     if (path === '/') {
@@ -84,25 +178,57 @@ export function App() {
     }
   };
 
-  const allowedApps = useMemo<AppRegistryEntry[]>(() => {
-    const q = search.trim().toLowerCase();
-    return DEFAULT_APP_REGISTRY.filter((app) => {
-      if (app.status === 'HIDDEN') return false;
-      if (!canAccessApp(PREVIEW_ADMIN_USER, app.appId)) return false;
-      if (!q) return true;
-      return (
-        app.displayName.toLowerCase().includes(q) ||
-        app.thaiName.toLowerCase().includes(q) ||
-        app.description.toLowerCase().includes(q) ||
-        app.category.toLowerCase().includes(q)
-      );
-    }).sort((a, b) => a.sortOrder - b.sortOrder);
-  }, [search]);
+  const activeUser = USE_MOCK_DATA ? PREVIEW_ADMIN_USER : sessionUser;
 
+  const allowedApps = useMemo<AppRegistryEntry[]>(() => {
+    if (!activeUser) return [];
+    const q = search.trim().toLowerCase();
+    return registryApps
+      .filter((app) => {
+        if (app.status === 'HIDDEN') return false;
+        if (!canAccessApp(activeUser, app.appId)) return false;
+        if (!q) return true;
+        return (
+          app.displayName.toLowerCase().includes(q) ||
+          app.thaiName.toLowerCase().includes(q) ||
+          app.description.toLowerCase().includes(q) ||
+          app.category.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+  }, [activeUser, registryApps, search]);
+
+  // Live Mode Gate: Show Login Screen or Loading State until verified
+  if (!USE_MOCK_DATA) {
+    if (!idToken || (!sessionUser && !isLoadingSession)) {
+      return (
+        <LoginScreen
+          clientId={GOOGLE_CLIENT_ID}
+          theme={theme}
+          onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+          onCredential={handleGoogleCredential}
+          logoUrl={getIconUrl('hub-mark')}
+          errorMessage={authError}
+          isVerifying={isLoadingSession}
+        />
+      );
+    }
+
+    if (isLoadingSession || !sessionUser) {
+      return (
+        <div className="nxl-app-shell">
+          <main className="nxl-container" style={{ paddingTop: 64 }}>
+            <LoadingState label="กำลังตรวจสอบสิทธิ์และโหลด NxLife-Hub App Center..." />
+          </main>
+        </div>
+      );
+    }
+  }
+
+  const currentUser = activeUser ?? PREVIEW_ADMIN_USER;
   const sampleMemberCode = formatMemberCode(2022, 4, 14);
-  const isHome =
-    route === '/' ||
-    !['/visitors', '/members', '/care', '/journey', '/training', '/events', '/dashboard'].includes(route);
+  const currentAppId = SUB_APP_ROUTES[route];
+  const isHome = !currentAppId;
 
   const handleDockAction = (tab: DockTab) => {
     setActiveDock(tab);
@@ -125,6 +251,15 @@ export function App() {
   };
 
   const renderSubApp = () => {
+    if (currentAppId && !canAccessApp(currentUser, currentAppId)) {
+      return (
+        <ErrorState
+          message={`ไม่มีสิทธิ์เข้าใช้งานแอปนี้: บัญชี ${currentUser.email} ไม่ได้รับอนุญาตให้เปิดใช้งานแอป "${currentAppId}"`}
+          onRetry={() => navigate('/')}
+        />
+      );
+    }
+
     switch (route) {
       case '/visitors':
         return <VisitorsApp onBack={() => navigate('/')} />;
@@ -248,15 +383,25 @@ export function App() {
                 onClick={() => setShowProfileCard((prev) => !prev)}
                 aria-label="เปิดข้อมูลบัญชีผู้ใช้"
                 aria-expanded={showProfileCard}
+                style={{ overflow: 'hidden', padding: 0 }}
               >
-                NT
+                {currentUser.picture ? (
+                  <img
+                    src={currentUser.picture}
+                    alt={currentUser.displayName}
+                    referrerPolicy="no-referrer"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                ) : (
+                  getInitials(currentUser.displayName)
+                )}
               </button>
             </div>
           </div>
 
           <div>
             <h1 style={{ margin: 0, fontSize: 'clamp(1.3rem, 3.2vw, 1.7rem)', letterSpacing: '-0.02em' }}>
-              สวัสดี, {PREVIEW_ADMIN_USER.displayName}
+              สวัสดี, {currentUser.displayName}
             </h1>
             <p style={{ margin: '4px 0 0', fontSize: '0.86rem', color: 'var(--hero-ink-muted)' }}>
               App Center · ศูนย์รวมแอปพลิเคชัน Nexus Life Church
@@ -296,16 +441,30 @@ export function App() {
 
           {/* Toggleable Profile & Session Summary Card (Never exposes Person_ID) */}
           {showProfileCard && (
-            <section className="nxl-card" style={{ padding: '18px 20px', display: 'grid', gap: 8 }} aria-label="ข้อมูลบัญชีผู้ใช้">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <section className="nxl-card" style={{ padding: '18px 20px', display: 'grid', gap: 10 }} aria-label="ข้อมูลบัญชีผู้ใช้">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.98rem' }}>{PREVIEW_ADMIN_USER.displayName}</div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>{PREVIEW_ADMIN_USER.email}</div>
+                  <div style={{ fontWeight: 700, fontSize: '0.98rem' }}>{currentUser.displayName}</div>
+                  <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>{currentUser.email}</div>
                 </div>
-                <span className="nxl-badge nxl-badge--info">System Admin</span>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  {currentUser.isSystemAdmin && <span className="nxl-badge nxl-badge--info">System Admin</span>}
+                  {!USE_MOCK_DATA && (
+                    <button
+                      type="button"
+                      className="nxl-btn"
+                      onClick={handleSignOut}
+                      style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                    >
+                      ออกจากระบบ
+                    </button>
+                  )}
+                </div>
               </div>
               <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-                มาตรฐานรหัสสมาชิก: <code>{sampleMemberCode}</code> · สิทธิ์เปิดใช้งาน {allowedApps.length} แอป
+                {USE_MOCK_DATA
+                  ? `โหมดตัวอย่าง (ยังไม่ต่อ Google Auth) · รหัสสมาชิกมาตรฐาน: ${sampleMemberCode}`
+                  : `เชื่อมต่อผ่าน Google Sign-In + GAS Auth Guard · สิทธิ์เปิดใช้งาน ${allowedApps.length} แอป`}
               </div>
             </section>
           )}

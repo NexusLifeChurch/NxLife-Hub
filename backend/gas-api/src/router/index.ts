@@ -1,3 +1,9 @@
+import {
+  authenticateSession,
+  requireAppAccess,
+  type SessionUserDto,
+} from '../auth/googleAuth';
+import { getScriptProperty, SheetsAdapter, toStr } from '../repositories/sheetsAdapter';
 import { ok, fail, type ApiResponse } from '../utils/response';
 
 export interface ApiRequest {
@@ -7,10 +13,56 @@ export interface ApiRequest {
   payload?: Record<string, unknown>;
 }
 
+interface LauncherAppDto {
+  appId: string;
+  displayName: string;
+  thaiName: string;
+  description: string;
+  iconEmoji: string;
+  accentVar: string;
+  routePath: string;
+  category: string;
+  sortOrder: number;
+  status: string;
+}
+
+const APP_ACTION_PREFIX_MAP: Record<string, string> = {
+  members: 'members',
+  visitors: 'visitors',
+  care: 'care',
+  journey: 'journey',
+  training: 'training',
+  events: 'events',
+  dashboard: 'dashboard',
+};
+
+function loadAllowedApps(adapter: SheetsAdapter, user: SessionUserDto): LauncherAppDto[] {
+  const rows = adapter.listRows<Record<string, unknown>>('CORE_SYSTEM', '01_Sys_Apps');
+  const grantedIds = new Set(user.allowedApps.map((a) => a.appId));
+
+  return rows
+    .map((row) => ({
+      appId: toStr(row.App_ID),
+      displayName: toStr(row.Display_Name),
+      thaiName: toStr(row.Thai_Name),
+      description: toStr(row.Description),
+      iconEmoji: toStr(row.Icon_Emoji) || '✦',
+      accentVar: toStr(row.Accent_Var) || '--accent-primary',
+      routePath: toStr(row.Route_Path) || `/${toStr(row.App_ID)}`,
+      category: toStr(row.Category) || 'Core',
+      sortOrder: Number(row.Sort_Order ?? 99),
+      status: toStr(row.Status) || 'ACTIVE',
+    }))
+    .filter((app) => {
+      if (!app.appId || app.status === 'HIDDEN') return false;
+      if (user.isSystemAdmin) return true;
+      return grantedIds.has(app.appId);
+    })
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
 /**
- * Central Action Router (Phase 0 Boilerplate — aligned with BRD v1.0)
- * Domain modules register handlers here behind Google ID Token Auth + Allowlist
- * (`02_Sys_Users`) + RBAC + Scope middleware.
+ * Central Action Router (Phase 1A — Google Sign-In + 2-Tier App Center Server-Side Guard)
  */
 export function routeRequest(req: ApiRequest, requestId: string): ApiResponse<unknown> {
   const version = req.version ?? 'v1';
@@ -20,36 +72,59 @@ export function routeRequest(req: ApiRequest, requestId: string): ApiResponse<un
     return fail('UNSUPPORTED_VERSION', `Unsupported API version: ${version}`, requestId);
   }
 
-  switch (action) {
-    case 'system.health':
-      return ok(
-        {
-          service: 'nxlife-gas-api',
-          version: 'v1',
-          phase: 'phase-0-aligned-brd-v1',
-          coreWorkbooks: ['CORE_SYSTEM', 'CORE_MEMBERS'],
-          pluginWorkbooks: ['APP_VISITORS'],
-          careHierarchy: 'GROUP -> CARE -> MEMBER_OR_VISITOR',
+  // Public health endpoint (never exposes secrets or Sheet IDs)
+  if (action === 'system.health') {
+    return ok(
+      {
+        service: 'nxlife-gas-api',
+        version: 'v1',
+        phase: 'phase-1a-app-center-auth',
+        configured: {
+          googleClientId: Boolean(getScriptProperty('GOOGLE_OAUTH_CLIENT_ID')),
+          coreSystemSheet: Boolean(getScriptProperty('SHEET_ID_CORE_SYSTEM')),
+          coreMembersSheet: Boolean(getScriptProperty('SHEET_ID_CORE_MEMBERS')),
+          appVisitorsSheet: Boolean(getScriptProperty('SHEET_ID_APP_VISITORS')),
         },
-        requestId,
-      );
+      },
+      requestId,
+    );
+  }
 
+  const adapter = new SheetsAdapter();
+
+  // Tier-1 Authentication (Google OIDC ID Token + 02_Sys_Users Allowlist + 03_Sys_User_Apps)
+  const recordLogin = action === 'auth.session' || action === 'hub.launcher';
+  const auth = authenticateSession(req.token, adapter, requestId, recordLogin);
+  if (!auth.ok) {
+    return fail(auth.code, auth.message, requestId);
+  }
+
+  switch (action) {
     case 'auth.session':
-    case 'hub.launcher':
-    case 'members.search':
-    case 'members.create':
-    case 'visitors.list':
-    case 'visitors.convert':
-    case 'care.groups':
-    case 'events.checkin.public':
-    case 'dashboard.summary':
-      return fail(
-        'NOT_IMPLEMENTED',
-        `Action "${action}" is scheduled for Phase 1+ after Google OAuth & Core Sheets IDs are configured.`,
-        requestId,
-      );
+      return ok({ user: auth.user }, requestId);
 
-    default:
+    case 'hub.launcher': {
+      const apps = loadAllowedApps(adapter, auth.user);
+      return ok({ user: auth.user, apps }, requestId);
+    }
+
+    default: {
+      // Enforce Tier-1 App Center Guard on all domain module actions
+      const prefix = action.split('.')[0];
+      const requiredAppId = APP_ACTION_PREFIX_MAP[prefix];
+      if (requiredAppId) {
+        const guard = requireAppAccess(auth.user, requiredAppId, adapter, requestId);
+        if (!guard.ok) {
+          return fail(guard.code, guard.message, requestId);
+        }
+        return fail(
+          'NOT_IMPLEMENTED',
+          `App "${requiredAppId}" access verified, but action "${action}" is scheduled for Phase 1B+.`,
+          requestId,
+        );
+      }
+
       return fail('UNKNOWN_ACTION', `Unknown action: ${action}`, requestId);
+    }
   }
 }

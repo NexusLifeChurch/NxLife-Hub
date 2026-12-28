@@ -70,6 +70,7 @@ export interface SessionUser {
   personId: string;
   email: string;
   displayName: string;
+  picture?: string;
   authProvider: 'google' | string;
   isSystemAdmin: boolean;
   canExport: boolean;
