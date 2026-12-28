@@ -21,17 +21,11 @@ const PREVIEW_ADMIN_USER: SessionUser = {
   userId: 'preview-admin',
   personId: '00000000-0000-4000-8000-000000000001',
   email: 'admin-preview@nxlife.local',
-  displayName: 'Admin Preview',
+  displayName: 'Nexus Team',
   authProvider: 'google',
   isSystemAdmin: true,
   canExport: true,
   allowedApps: [],
-};
-
-/** Preview notification counts (replaced by live GAS API counts in Phase 1A+) */
-const PREVIEW_BADGES: Partial<Record<AppRegistryEntry['appId'], number>> = {
-  visitors: 3,
-  care: 2,
 };
 
 /** Bundled Nexus Soft 3D icon assets under apps/hub/public/icons/ */
@@ -49,7 +43,7 @@ function getIconUrl(name: string): string {
   return `${import.meta.env.BASE_URL}icons/${name}.png`;
 }
 
-type DockTab = 'home' | 'search' | 'focus' | 'profile';
+type DockTab = 'home' | 'search' | 'profile';
 
 function readInitialTheme(): ThemeMode {
   const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -70,7 +64,6 @@ export function App() {
   const [showProfileCard, setShowProfileCard] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const focusSectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -107,7 +100,9 @@ export function App() {
   }, [search]);
 
   const sampleMemberCode = formatMemberCode(2022, 4, 14);
-  const isHome = route === '/' || !['/visitors', '/members', '/care', '/journey', '/training', '/events', '/dashboard'].includes(route);
+  const isHome =
+    route === '/' ||
+    !['/visitors', '/members', '/care', '/journey', '/training', '/events', '/dashboard'].includes(route);
 
   const handleDockAction = (tab: DockTab) => {
     setActiveDock(tab);
@@ -121,11 +116,6 @@ export function App() {
       setShowProfileCard(false);
       searchInputRef.current?.focus();
       searchInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
-    }
-    if (tab === 'focus') {
-      setShowProfileCard(false);
-      focusSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
     if (tab === 'profile') {
@@ -197,11 +187,18 @@ export function App() {
               }}
             >
               <span
-                className="nxl-brand-mark"
-                style={{ width: 38, height: 38, borderRadius: 11 }}
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 11,
+                  overflow: 'hidden',
+                  display: 'inline-flex',
+                  flexShrink: 0,
+                  boxShadow: 'var(--shadow-raised-sm)',
+                }}
                 aria-hidden="true"
               >
-                <img src={getIconUrl('hub')} alt="" className="nxl-brand-icon-img" width={38} height={38} />
+                <img src={getIconUrl('hub')} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               </span>
               <div style={{ textAlign: 'left' }}>
                 <div style={{ fontWeight: 700, fontSize: '0.96rem', lineHeight: 1.1 }}>NxLife-Hub</div>
@@ -222,7 +219,7 @@ export function App() {
 
   return (
     <div className="nxl-app-shell">
-      {/* Curved Deep Navy Soft 3D Hero Header (Mobile-First) */}
+      {/* Deep Navy Backdrop Header (Light Sheet overlaps upward on top of this) */}
       <header className="nxl-hero-header">
         <div className="nxl-hero-inner">
           <div className="nxl-hero-topbar">
@@ -232,11 +229,13 @@ export function App() {
               onClick={() => handleDockAction('home')}
               aria-label="NxLife-Hub App Center หน้าหลัก"
             >
-              <span className="nxl-brand-mark" aria-hidden="true">
-                <img src={getIconUrl('hub')} alt="" className="nxl-brand-icon-img" width={44} height={44} />
+              <span className="nxl-brand-mark-frameless" aria-hidden="true">
+                <img src={getIconUrl('hub-mark')} alt="" className="nxl-brand-icon-img" width={46} height={32} />
               </span>
               <div style={{ textAlign: 'left' }}>
-                <div style={{ fontWeight: 700, fontSize: '1.02rem', lineHeight: 1.15 }}>NxLife-Hub</div>
+                <div style={{ fontWeight: 700, fontSize: '1.08rem', lineHeight: 1.15, letterSpacing: '-0.01em' }}>
+                  NxLife-Hub
+                </div>
                 <div style={{ fontSize: '0.74rem', color: 'var(--hero-ink-muted)' }}>Nexus Life Church</div>
               </div>
             </button>
@@ -250,87 +249,79 @@ export function App() {
                 aria-label="เปิดข้อมูลบัญชีผู้ใช้"
                 aria-expanded={showProfileCard}
               >
-                AP
+                NT
               </button>
             </div>
           </div>
 
-          <div className="nxl-hero-greeting">
-            <div>
-              <h1 style={{ margin: 0, fontSize: 'clamp(1.32rem, 3.2vw, 1.75rem)', letterSpacing: '-0.02em' }}>
-                สวัสดี, {PREVIEW_ADMIN_USER.displayName}
-              </h1>
-              <p style={{ margin: '4px 0 0', fontSize: '0.88rem', color: 'var(--hero-ink-muted)' }}>
-                เลือกแอปพลิเคชันที่ได้รับสิทธิ์จาก NxLife-Hub App Center
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <span className="nxl-hero-chip">System Admin</span>
-              <span className="nxl-hero-chip">Preview · No Live PII</span>
-            </div>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 'clamp(1.3rem, 3.2vw, 1.7rem)', letterSpacing: '-0.02em' }}>
+              สวัสดี, {PREVIEW_ADMIN_USER.displayName}
+            </h1>
+            <p style={{ margin: '4px 0 0', fontSize: '0.86rem', color: 'var(--hero-ink-muted)' }}>
+              App Center · ศูนย์รวมแอปพลิเคชัน Nexus Life Church
+            </p>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="nxl-hub-body">
-        {/* Floating Frosted Glass Search Pill */}
-        <div className="nxl-glass nxl-floating-search" role="search">
-          <span aria-hidden="true" style={{ fontSize: '1rem', color: 'var(--ink-secondary)', paddingLeft: 4 }}>
-            🔍
-          </span>
-          <input
-            ref={searchInputRef}
-            type="search"
-            className="nxl-floating-search-input"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="ค้นหาแอป เช่น Visitors, Members, Care..."
-            aria-label="ค้นหาแอปพลิเคชัน"
-          />
-          {search && (
-            <button
-              type="button"
-              className="nxl-btn"
-              onClick={() => setSearch('')}
-              style={{ padding: '6px 12px', fontSize: '0.78rem' }}
-            >
-              ล้าง
-            </button>
-          )}
-        </div>
-
-        {/* Toggleable Profile & Session Summary Card (Never exposes Person_ID) */}
-        {showProfileCard && (
-          <section className="nxl-card" style={{ padding: '18px 20px', display: 'grid', gap: 8 }} aria-label="ข้อมูลบัญชีผู้ใช้">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '0.98rem' }}>{PREVIEW_ADMIN_USER.displayName}</div>
-                <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>{PREVIEW_ADMIN_USER.email}</div>
-              </div>
-              <span className="nxl-badge nxl-badge--success">Google Auth Ready</span>
-            </div>
-            <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-              มาตรฐานรหัสสมาชิก: <code>{sampleMemberCode}</code> · สิทธิ์เปิดใช้งาน {allowedApps.length} แอป
-            </div>
-          </section>
-        )}
-
-        {/* Mobile-First Squircle App Launcher Grid */}
-        <section className="nxl-launcher-wrap" aria-label="รายการแอปพลิเคชัน">
-          <div className="nxl-section-head">
-            <h2 style={{ margin: 0, fontSize: '1.05rem', letterSpacing: '-0.01em' }}>
-              App Launcher
-            </h2>
-            <span className="nxl-badge nxl-badge--info">{allowedApps.length} แอปที่ใช้งานได้</span>
+      {/* Overlapping Light Mist Sheet on top of Deep Navy Header */}
+      <div className="nxl-hub-sheet">
+        <main className="nxl-hub-body">
+          {/* Clean Soft 3D Search Bar */}
+          <div className="nxl-floating-search" role="search">
+            <span aria-hidden="true" style={{ fontSize: '0.98rem', color: 'var(--ink-secondary)', paddingLeft: 2 }}>
+              🔍
+            </span>
+            <input
+              ref={searchInputRef}
+              type="search"
+              className="nxl-floating-search-input"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="ค้นหาแอป เช่น Visitors, Members, Care..."
+              aria-label="ค้นหาแอปพลิเคชัน"
+            />
+            {search && (
+              <button
+                type="button"
+                className="nxl-btn"
+                onClick={() => setSearch('')}
+                style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+              >
+                ล้าง
+              </button>
+            )}
           </div>
 
-          {allowedApps.length > 0 ? (
-            <div className="nxl-launcher-grid">
-              {allowedApps.map((app) => {
-                const badgeCount = PREVIEW_BADGES[app.appId];
-                return (
+          {/* Toggleable Profile & Session Summary Card (Never exposes Person_ID) */}
+          {showProfileCard && (
+            <section className="nxl-card" style={{ padding: '18px 20px', display: 'grid', gap: 8 }} aria-label="ข้อมูลบัญชีผู้ใช้">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.98rem' }}>{PREVIEW_ADMIN_USER.displayName}</div>
+                  <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>{PREVIEW_ADMIN_USER.email}</div>
+                </div>
+                <span className="nxl-badge nxl-badge--info">System Admin</span>
+              </div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+                มาตรฐานรหัสสมาชิก: <code>{sampleMemberCode}</code> · สิทธิ์เปิดใช้งาน {allowedApps.length} แอป
+              </div>
+            </section>
+          )}
+
+          {/* Clean Mobile-First Squircle App Launcher Grid */}
+          <section className="nxl-launcher-wrap" aria-label="รายการแอปพลิเคชัน">
+            <div className="nxl-section-head">
+              <h2 style={{ margin: 0, fontSize: '1.05rem', letterSpacing: '-0.01em' }}>Apps</h2>
+              <span style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)', fontWeight: 600 }}>
+                {allowedApps.length} แอป
+              </span>
+            </div>
+
+            {allowedApps.length > 0 ? (
+              <div className="nxl-launcher-grid">
+                {allowedApps.map((app) => (
                   <button
                     key={app.appId}
                     type="button"
@@ -358,11 +349,6 @@ export function App() {
                           </span>
                         )}
                       </span>
-                      {badgeCount ? (
-                        <span className="nxl-launcher-badge" aria-label={`แจ้งเตือน ${badgeCount} รายการ`}>
-                          {badgeCount}
-                        </span>
-                      ) : null}
                     </span>
 
                     <div>
@@ -370,80 +356,32 @@ export function App() {
                       <div className="nxl-launcher-sub">{app.thaiName}</div>
                     </div>
                   </button>
-                );
-              })}
-            </div>
-          ) : (
-            <EmptyState
-              title="ไม่พบแอปที่ตรงกับคำค้นหา"
-              description={`ไม่พบแอปสำหรับคำว่า "${search}" ลองล้างคำค้นหาเพื่อดูแอปทั้งหมดที่คุณมีสิทธิ์`}
-              actionLabel="แสดงแอปทั้งหมด"
-              onAction={() => setSearch('')}
-            />
-          )}
-        </section>
-
-        {/* Quick Focus Section (Inspired by Reference #1) */}
-        <section ref={focusSectionRef} aria-label="งานที่ต้องติดตามวันนี้">
-          <div className="nxl-section-head">
-            <h2 style={{ margin: 0, fontSize: '1.05rem', letterSpacing: '-0.01em' }}>
-              งานที่ต้องติดตาม (Quick Focus)
-            </h2>
-            <span className="nxl-badge nxl-badge--warning">ตัวอย่าง Phase 0</span>
-          </div>
-
-          <div className="nxl-focus-list">
-            <button type="button" className="nxl-focus-row" onClick={() => navigate('/visitors')}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14, minInlineSize: 0 }}>
-                <div className="nxl-focus-date" aria-hidden="true">
-                  <span style={{ fontSize: '0.68rem', color: 'var(--ink-secondary)', fontWeight: 600 }}>NEW</span>
-                  <strong style={{ fontSize: '1rem', color: 'var(--status-info-fg)' }}>3</strong>
-                </div>
-                <div style={{ minInlineSize: 0 }}>
-                  <div style={{ fontWeight: 700, fontSize: '0.94rem' }}>ผู้เยี่ยมชมใหม่รอ Assign ผู้ติดตาม</div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginTop: 2 }}>
-                    Visitors Pipeline · สถานะ New → Assigned
-                  </div>
-                </div>
+                ))}
               </div>
-              <span aria-hidden="true" style={{ color: 'var(--ink-muted)', fontSize: '1.1rem' }}>
-                ›
-              </span>
-            </button>
+            ) : (
+              <EmptyState
+                title="ไม่พบแอปที่ตรงกับคำค้นหา"
+                description={`ไม่พบแอปสำหรับคำว่า "${search}" ลองล้างคำค้นหาเพื่อดูแอปทั้งหมดที่คุณมีสิทธิ์`}
+                actionLabel="แสดงแอปทั้งหมด"
+                onAction={() => setSearch('')}
+              />
+            )}
+          </section>
+        </main>
 
-            <button type="button" className="nxl-focus-row" onClick={() => navigate('/events')}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14, minInlineSize: 0 }}>
-                <div className="nxl-focus-date" aria-hidden="true">
-                  <span style={{ fontSize: '0.68rem', color: 'var(--ink-secondary)', fontWeight: 600 }}>SUN</span>
-                  <strong style={{ fontSize: '1rem', color: 'var(--status-success-fg)' }}>10:00</strong>
-                </div>
-                <div style={{ minInlineSize: 0 }}>
-                  <div style={{ fontWeight: 700, fontSize: '0.94rem' }}>Sunday Service Check-in (LINE LIFF / QR)</div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', marginTop: 2 }}>
-                    Events · เตรียมเชื่อมต่อระบบเช็กชื่อใน Phase 2
-                  </div>
-                </div>
-              </div>
-              <span aria-hidden="true" style={{ color: 'var(--ink-muted)', fontSize: '1.1rem' }}>
-                ›
-              </span>
-            </button>
-          </div>
-        </section>
-      </main>
-
-      {/* Desktop Footer */}
-      <footer
-        className="nxl-desktop-footer"
-        style={{
-          padding: '16px 0 28px',
-          textAlign: 'center',
-          fontSize: '0.8rem',
-          color: 'var(--ink-muted)',
-        }}
-      >
-        NxLife Digital Platform · Nexus Soft 3D Design System · Hybrid Mobile-First App Center
-      </footer>
+        {/* Desktop Footer */}
+        <footer
+          className="nxl-desktop-footer"
+          style={{
+            padding: '16px 0 28px',
+            textAlign: 'center',
+            fontSize: '0.8rem',
+            color: 'var(--ink-muted)',
+          }}
+        >
+          NxLife Digital Platform · Nexus Life Church
+        </footer>
+      </div>
 
       {/* Mobile Frosted Glass Bottom Dock */}
       <nav className="nxl-glass nxl-bottom-dock" aria-label="เมนูหลักบนมือถือ">
@@ -465,16 +403,6 @@ export function App() {
         >
           <span aria-hidden="true" style={{ fontSize: '1.15rem' }}>🔍</span>
           <span>ค้นหา</span>
-        </button>
-
-        <button
-          type="button"
-          className="nxl-dock-btn"
-          aria-current={activeDock === 'focus' ? 'page' : undefined}
-          onClick={() => handleDockAction('focus')}
-        >
-          <span aria-hidden="true" style={{ fontSize: '1.15rem' }}>🔔</span>
-          <span>ติดตาม</span>
         </button>
 
         <button
