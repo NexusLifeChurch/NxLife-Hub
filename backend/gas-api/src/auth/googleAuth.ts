@@ -12,6 +12,15 @@ declare const UrlFetchApp: {
   ): GasHttpResponse;
 };
 
+declare const console: {
+  error(...args: unknown[]): void;
+};
+
+const VALID_GOOGLE_ISSUERS = new Set([
+  'https://accounts.google.com',
+  'accounts.google.com',
+]);
+
 export interface VerifiedGoogleIdentity {
   email: string;
   sub: string;
@@ -44,7 +53,7 @@ export interface AuthResult {
 
 export interface AuthErrorResult {
   ok: false;
-  code: 'UNAUTHORIZED' | 'FORBIDDEN' | 'AUTH_CONFIG_ERROR';
+  code: 'UNAUTHORIZED' | 'FORBIDDEN' | 'SYSTEM_UNAVAILABLE';
   message: string;
 }
 
@@ -66,24 +75,25 @@ export function writeAuditLog(
       Target_ID: targetId,
       Detail_JSON: JSON.stringify(detail),
     });
-  } catch {
-    // Audit logging should not crash health/auth responses if sheet is temporarily unavailable
+  } catch (err) {
+    console.error('[NxLifeApi] Audit log write failed:', err);
   }
 }
 
 /**
  * Verifies a Google OIDC ID Token via Google's official tokeninfo endpoint
- * and checks audience (`aud`) against Script Property `GOOGLE_OAUTH_CLIENT_ID`.
+ * and validates issuer (`iss`), audience (`aud`), subject (`sub`), `email_verified`, and `exp`.
  */
 export function verifyGoogleIdToken(
   idToken: string,
 ): { ok: true; identity: VerifiedGoogleIdentity } | AuthErrorResult {
   const expectedClientId = getScriptProperty('GOOGLE_OAUTH_CLIENT_ID');
   if (!expectedClientId) {
+    console.error('[NxLifeApi] Missing required OAuth client configuration in Script Properties.');
     return {
       ok: false,
-      code: 'AUTH_CONFIG_ERROR',
-      message: 'Missing Script Property: GOOGLE_OAUTH_CLIENT_ID',
+      code: 'SYSTEM_UNAVAILABLE',
+      message: 'ระบบยังไม่พร้อมใช้งาน กรุณาติดต่อผู้ดูแลระบบ',
     };
   }
 
@@ -106,16 +116,44 @@ export function verifyGoogleIdToken(
     };
   }
 
-  const claims = JSON.parse(response.getContentText()) as Record<string, string>;
-  if (claims.aud !== expectedClientId) {
+  let claims: Record<string, string>;
+  try {
+    claims = JSON.parse(response.getContentText()) as Record<string, string>;
+  } catch {
     return {
       ok: false,
       code: 'UNAUTHORIZED',
-      message: 'Token ไม่ตรงกับ Google OAuth Client ID ของระบบ',
+      message: 'ไม่สามารถยืนยันตัวตนได้ กรุณาเข้าสู่ระบบใหม่อีกครั้ง',
     };
   }
 
-  if (claims.email_verified !== 'true' || !claims.email) {
+  const issuer = toStr(claims.iss);
+  if (!VALID_GOOGLE_ISSUERS.has(issuer)) {
+    return {
+      ok: false,
+      code: 'UNAUTHORIZED',
+      message: 'Token ไม่ได้ออกโดยผู้ให้บริการที่ได้รับอนุญาต',
+    };
+  }
+
+  if (toStr(claims.aud) !== expectedClientId) {
+    return {
+      ok: false,
+      code: 'UNAUTHORIZED',
+      message: 'Token เข้าสู่ระบบไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่',
+    };
+  }
+
+  const sub = toStr(claims.sub);
+  if (!sub) {
+    return {
+      ok: false,
+      code: 'UNAUTHORIZED',
+      message: 'ไม่พบรหัสยืนยันตัวตนจากบัญชี Google กรุณาเข้าสู่ระบบใหม่',
+    };
+  }
+
+  if (claims.email_verified !== 'true' || !toStr(claims.email)) {
     return {
       ok: false,
       code: 'UNAUTHORIZED',
@@ -124,7 +162,7 @@ export function verifyGoogleIdToken(
   }
 
   const expSeconds = Number(claims.exp ?? '0');
-  if (expSeconds > 0 && expSeconds * 1000 < Date.now()) {
+  if (!Number.isFinite(expSeconds) || expSeconds <= 0 || expSeconds * 1000 < Date.now()) {
     return {
       ok: false,
       code: 'UNAUTHORIZED',
@@ -132,12 +170,13 @@ export function verifyGoogleIdToken(
     };
   }
 
+  const normalizedEmail = toStr(claims.email).toLowerCase();
   return {
     ok: true,
     identity: {
-      email: claims.email.trim().toLowerCase(),
-      sub: toStr(claims.sub),
-      name: toStr(claims.name) || claims.email.split('@')[0],
+      email: normalizedEmail,
+      sub,
+      name: toStr(claims.name) || normalizedEmail.split('@')[0],
       picture: toStr(claims.picture) || undefined,
     },
   };
@@ -145,9 +184,10 @@ export function verifyGoogleIdToken(
 
 /**
  * Tier-1 App Center Authentication:
- * 1) Verifies Google ID Token
+ * 1) Verifies Google ID Token (`iss`, `aud`, `sub`, `email_verified`, `exp`)
  * 2) Checks Allowlist (`02_Sys_Users.Is_Active = TRUE`)
- * 3) Loads active App grants from `03_Sys_User_Apps`
+ * 3) Verifies `Auth_Subject` (`sub`) on every login (binds cleanly on first login when empty)
+ * 4) Loads active App grants from `03_Sys_User_Apps`
  */
 export function authenticateSession(
   token: string | null | undefined,
@@ -175,6 +215,21 @@ export function authenticateSession(
   }
 
   const userId = toStr(matched.User_ID);
+  const existingSubject = toStr(matched.Auth_Subject);
+
+  // Enforce Auth_Subject (`sub`) consistency if already bound
+  if (existingSubject && existingSubject !== sub) {
+    writeAuditLog(adapter, userId || 'ANONYMOUS', 'AUTH_DENIED', '02_Sys_Users', userId || email, {
+      reason: 'AUTH_SUBJECT_MISMATCH',
+      requestId,
+    });
+    return {
+      ok: false,
+      code: 'FORBIDDEN',
+      message: 'ข้อมูลยืนยันตัวตนของบัญชีนี้ไม่ตรงกับที่ลงทะเบียนไว้ กรุณาติดต่อผู้ดูแลระบบ',
+    };
+  }
+
   const userAppsRows = adapter.listRows<Record<string, unknown>>('CORE_SYSTEM', '03_Sys_User_Apps');
   const allowedApps: AllowedAppAccessDto[] = userAppsRows
     .filter((row) => toStr(row.User_ID) === userId && toBool(row.Is_Active))
@@ -187,20 +242,27 @@ export function authenticateSession(
         .filter(Boolean),
     }));
 
-  if (recordLoginTimestamp) {
+  // First-time binding (existing account with empty Auth_Subject) and/or login timestamp update
+  const shouldBindSubject = !existingSubject;
+  if (shouldBindSubject || recordLoginTimestamp) {
     const nowIso = new Date().toISOString();
     const updates: Record<string, unknown> = {
-      Last_Login_At: nowIso,
       Updated_At: nowIso,
     };
-    if (!toStr(matched.Auth_Subject) && sub) {
+    if (shouldBindSubject) {
       updates.Auth_Subject = sub;
     }
+    if (recordLoginTimestamp) {
+      updates.Last_Login_At = nowIso;
+    }
     adapter.updateFieldsByKey('CORE_SYSTEM', '02_Sys_Users', 'User_ID', userId, updates);
-    writeAuditLog(adapter, userId, 'AUTH_LOGIN', '02_Sys_Users', userId, {
-      provider: 'google',
-      requestId,
-    });
+    if (recordLoginTimestamp) {
+      writeAuditLog(adapter, userId, 'AUTH_LOGIN', '02_Sys_Users', userId, {
+        provider: 'google',
+        subjectBound: shouldBindSubject,
+        requestId,
+      });
+    }
   }
 
   return {

@@ -72,19 +72,20 @@ export function routeRequest(req: ApiRequest, requestId: string): ApiResponse<un
     return fail('UNSUPPORTED_VERSION', `Unsupported API version: ${version}`, requestId);
   }
 
-  // Public health endpoint (never exposes secrets or Sheet IDs)
+  // Public health endpoint (never exposes secrets, property names, or Sheet IDs)
   if (action === 'system.health') {
+    const isReady =
+      Boolean(getScriptProperty('GOOGLE_OAUTH_CLIENT_ID')) &&
+      Boolean(getScriptProperty('SHEET_ID_CORE_SYSTEM')) &&
+      Boolean(getScriptProperty('SHEET_ID_CORE_MEMBERS')) &&
+      Boolean(getScriptProperty('SHEET_ID_APP_VISITORS'));
+
     return ok(
       {
         service: 'nxlife-gas-api',
         version: 'v1',
         phase: 'phase-1a-app-center-auth',
-        configured: {
-          googleClientId: Boolean(getScriptProperty('GOOGLE_OAUTH_CLIENT_ID')),
-          coreSystemSheet: Boolean(getScriptProperty('SHEET_ID_CORE_SYSTEM')),
-          coreMembersSheet: Boolean(getScriptProperty('SHEET_ID_CORE_MEMBERS')),
-          appVisitorsSheet: Boolean(getScriptProperty('SHEET_ID_APP_VISITORS')),
-        },
+        status: isReady ? 'READY' : 'NOT_CONFIGURED',
       },
       requestId,
     );

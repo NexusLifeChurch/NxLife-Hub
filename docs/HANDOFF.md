@@ -10,7 +10,7 @@
 ### สิ่งที่เสร็จสมบูรณ์และยืนยันแล้ว
 1. **Discovery & Architecture Baseline v1.0 (100% Approved & Reconciled):**
    - [Blueprint v2.1](./architecture/blueprint-v2.1.md) — Modular Monolith + API-First (`GitHub Pages` + `GAS JSON API` + `Google Sheets`)
-   - [ADRs (`ADR-001` – `ADR-012`)](./adr/README.md)
+   - [ADRs (`ADR-001` – `ADR-013`)](./adr/README.md)
    - [BRD v1.0](./requirements/brd-v1.0.md)
    - [Core Data Dictionary v1.0](./schemas/core-data-dictionary-v1.0.md) — 2 Core Workbooks (`NxLife_Core_System` 6 Sheets + `NxLife_Core_Members` 9 Sheets)
    - [Visitors Data Dictionary v1.0](./schemas/visitors-data-dictionary-v1.0.md) — Plug-in Workbook #1 (`NxLife_App_Visitors` 1 Sheet: `01_Visitors`, 28 Columns)
@@ -24,9 +24,10 @@
    - โลโก้ก้อนเมฆและต้นอ่อนแก้วฝ้าไร้กรอบ (`apps/hub/public/icons/hub-mark.png`) + Favicon (`apps/hub/public/icons/hub.png`)
    - ชุดไอคอน Nexus Soft 3D ครบทั้ง 7 แอป (`visitors`, `members`, `care`, `journey`, `training`, `events`, `dashboard`) ใน `apps/hub/public/icons/`
    - Live URL (GitHub Pages): `https://nexuslifechurch.github.io/NxLife-Hub/`
-4. **Phase 1A (`Google Sign-In + GAS Auth Guard + Live App Center`) — Code Complete:**
-   - GAS Backend: `backend/gas-api/src/repositories/sheetsAdapter.ts`, `backend/gas-api/src/auth/googleAuth.ts`, `backend/gas-api/src/router/index.ts`, `backend/gas-api/build-gas.mjs`
+4. **Phase 1A (`Google Sign-In + GAS Auth Guard + Practical Security + Header Contract Validator`) — Code Complete (Tested 11/11, Not Yet Deployed):**
+   - GAS Backend: `backend/gas-api/src/repositories/sheetsAdapter.ts` (Header-mapped + `SCHEMA_MISMATCH` Validator), `backend/gas-api/src/auth/googleAuth.ts` (`iss` + `aud` + `sub`/`Auth_Subject` + Allowlist + Audit Log), `backend/gas-api/src/router/index.ts` (safe `system.health` status), `backend/gas-api/src/main.ts` (`100 KB` payload cap + error masking), `backend/gas-api/appsscript.json` (2 `oauthScopes` + `urlFetchWhitelist`), `backend/gas-api/build-gas.mjs`
    - Frontend Auth: `apps/hub/src/auth/googleSignIn.ts`, `apps/hub/src/auth/LoginScreen.tsx`, `apps/hub/src/App.tsx` (Dual Mode: Preview Mode จนกว่าจะตั้งค่า GitHub Variables, และสลับเป็น Live Google Sign-In อัตโนมัติเมื่อตั้งค่าครบ)
+   - Automated Security & Schema Tests: `11/11 PASS` (`T1`–`T8` Practical Security + `T9` Reordered/Extra Columns + `T10` Missing Header `SCHEMA_MISMATCH` + `T11` Duplicate Header `SCHEMA_MISMATCH`)
 
 ---
 
@@ -39,11 +40,16 @@
    - Sign in with Google เท่านั้น (ไม่มีรหัสผ่าน)
    - Tier 1 (App Center): `02_Sys_Users` Allowlist + `03_Sys_User_Apps` (ตรวจฝั่ง GAS Server ทุก Request)
    - Tier 2 (Per-App): แต่ละ App ดูแลสิทธิ์ย่อยภายในของตัวเอง
-3. **Zero Real PII / Zero Secrets in Repo:**
+3. **Practical Security & Hybrid Schema Resilience (`ADR-013`):**
+   - ล็อก `oauthScopes` เฉพาะ 2 ตัว (`spreadsheets`, `script.external_request`) และ `urlFetchWhitelist` (`https://oauth2.googleapis.com/`)
+   - ตรวจ `iss`, `aud`, `sub` (`Auth_Subject`), `email_verified`, `exp` ฝั่ง Backend; จำกัด Payload ≤ `100 KB`; ซ่อนชื่อ Config/Sheet/Column ใน Error Response (`SYSTEM_UNAVAILABLE`, `SCHEMA_MISMATCH`)
+   - จับคู่ข้อมูลด้วยชื่อ Header เท่านั้น + **Default-Deny Field Allowlist** ใน Phase 1B+ (ห้ามส่งคอลัมน์ใหม่ที่ไม่ได้ลงทะเบียนออกไปโดยอัตโนมัติ)
+   - แนะนำใช้บัญชี Google เฉพาะสำหรับรัน GAS API แยกจากไฟล์ส่วนตัว (แชร์เฉพาะ 3 Workbooks ที่จำเป็น)
+4. **Zero Real PII / Zero Secrets in Repo:**
    - ห้ามใส่ Spreadsheet IDs, OAuth Client IDs, Tokens, `.env`, `.clasp.json`, หรือไฟล์ข้อมูลสมาชิกจริง (`.csv`/`.xlsx`) ลงใน Public GitHub Repo
    - ห้ามเชื่อมต่อหรือแก้ไข Google Sheets ข้อมูลสมาชิกจริงจนกว่าจะผ่านการทดสอบกับ Prototype Workbooks และได้รับอนุมัติ
-4. **Out of Scope:** ไม่ทำระบบการเงิน (Finance / Giving) ในเฟสนี้
-5. **ภาษาสื่อสาร:** ตอบเป็นภาษาไทย กระชับ แยกข้อเท็จจริง ข้อเสนอ และประเด็นที่ต้องตัดสินใจให้ชัดเจน
+5. **Out of Scope:** ไม่ทำระบบการเงิน (Finance / Giving) ในเฟสนี้
+6. **ภาษาสื่อสาร:** ตอบเป็นภาษาไทย กระชับ แยกข้อเท็จจริง ข้อเสนอ และประเด็นที่ต้องตัดสินใจให้ชัดเจน
 
 ---
 
