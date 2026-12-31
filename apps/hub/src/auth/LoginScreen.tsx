@@ -77,7 +77,7 @@ export function LoginScreen({
                 <div style={{ fontSize: '0.74rem', color: 'var(--hero-ink-muted)' }}>Nexus Life Church</div>
               </div>
             </div>
-            <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+            <ThemeToggle theme={theme} variant="glass" onToggle={onToggleTheme} />
           </div>
 
           <div style={{ textAlign: 'center', paddingTop: 12 }}>
@@ -120,10 +120,12 @@ export function LoginScreen({
                 กำลังตรวจสอบสิทธิ์กับระบบหลังบ้าน...
               </div>
             ) : (
-              <div
-                ref={buttonContainerRef}
-                style={{ minHeight: 44, display: 'flex', justifyContent: 'center', alignItems: 'center' }}
-              />
+              <div className="nxl-google-btn-clip">
+                <div
+                  ref={buttonContainerRef}
+                  style={{ minHeight: 40, display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+                />
+              </div>
             )}
 
             {(errorMessage || sdkError) && (

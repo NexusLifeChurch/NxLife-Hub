@@ -43,8 +43,8 @@ function loadAllowedApps(adapter: SheetsAdapter, user: SessionUserDto): Launcher
   return rows
     .map((row) => ({
       appId: toStr(row.App_ID),
-      displayName: toStr(row.Display_Name),
-      thaiName: toStr(row.Thai_Name),
+      displayName: toStr(row.App_Name_EN) || toStr(row.Display_Name),
+      thaiName: toStr(row.App_Name_TH) || toStr(row.Thai_Name),
       description: toStr(row.Description),
       iconEmoji: toStr(row.Icon_Emoji) || '✦',
       accentVar: toStr(row.Accent_Var) || '--accent-primary',

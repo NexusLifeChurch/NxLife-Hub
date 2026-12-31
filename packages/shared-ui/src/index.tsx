@@ -5,14 +5,16 @@ export type ThemeMode = 'light' | 'dark';
 export interface ThemeToggleProps {
   theme: ThemeMode;
   onToggle: () => void;
+  variant?: 'default' | 'glass';
 }
 
-export function ThemeToggle({ theme, onToggle }: ThemeToggleProps) {
+export function ThemeToggle({ theme, onToggle, variant = 'default' }: ThemeToggleProps) {
   const isDark = theme === 'dark';
+  const btnClass = variant === 'glass' ? 'nxl-btn nxl-btn--glass' : 'nxl-btn';
   return (
     <button
       type="button"
-      className="nxl-btn"
+      className={btnClass}
       onClick={onToggle}
       aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
       title={isDark ? 'สลับเป็น Light Mode' : 'สลับเป็น Dark Mode'}

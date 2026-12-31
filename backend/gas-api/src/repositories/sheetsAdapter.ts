@@ -42,7 +42,7 @@ const WORKBOOK_PROPERTY_KEYS: Record<WorkbookKey, string> = {
  * Extra non-logic columns are safely ignored until explicitly allowlisted.
  */
 const SHEET_REQUIRED_HEADERS: Record<string, readonly string[]> = {
-  'CORE_SYSTEM:01_Sys_Apps': ['App_ID', 'Display_Name', 'Thai_Name', 'Route_Path', 'Status'],
+  'CORE_SYSTEM:01_Sys_Apps': ['App_ID', 'App_Name_EN', 'App_Name_TH', 'Route_Path', 'Status'],
   'CORE_SYSTEM:02_Sys_Users': [
     'User_ID',
     'Person_ID',

@@ -20,6 +20,18 @@
   --surface-glass: rgba(238, 244, 247, 0.76);
   --surface-border: rgba(35, 59, 82, 0.1);
   --surface-border-strong: rgba(35, 59, 82, 0.18);
+  --canvas-gradient:
+    radial-gradient(circle at 12% 0%, rgba(131, 201, 194, 0.22), transparent 46%),
+    radial-gradient(circle at 88% 12%, rgba(165, 162, 198, 0.2), transparent 42%),
+    linear-gradient(180deg, #dde8ed 0%, #cfdce3 100%);
+  --card-glass-bg: rgba(244, 249, 251, 0.72);
+  --card-glass-bg-hover: rgba(248, 252, 253, 0.88);
+  --card-glass-border: rgba(255, 255, 255, 0.65);
+  --card-glass-border-hover: rgba(85, 174, 177, 0.45);
+  --search-glass-bg: rgba(244, 249, 251, 0.74);
+  --category-pill-bg: rgba(35, 59, 82, 0.06);
+  --category-pill-fg: #536f83;
+  --category-pill-border: rgba(35, 59, 82, 0.1);
 
   /* Typography */
   --ink-primary: #233b52;
@@ -67,6 +79,12 @@
     0 12px 24px rgba(35, 59, 82, 0.14),
     inset 0 2px 3px rgba(255, 255, 255, 0.8),
     inset 0 -3px 6px rgba(35, 59, 82, 0.08);
+  --shadow-card-soft:
+    0 10px 26px rgba(35, 59, 82, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --shadow-card-hover:
+    0 18px 34px rgba(35, 59, 82, 0.13),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
 [data-theme="dark"] {
@@ -76,9 +94,21 @@
   --surface-canvas: #162534;
   --surface-elevated: #233b52;
   --surface-recessed: #1b2e40;
-  --surface-glass: rgba(35, 59, 82, 0.78);
+  --surface-glass: rgba(35, 59, 82, 0.72);
   --surface-border: rgba(215, 227, 232, 0.1);
-  --surface-border-strong: rgba(215, 227, 232, 0.2);
+  --surface-border-strong: rgba(215, 227, 232, 0.18);
+  --canvas-gradient:
+    radial-gradient(circle at 14% 0%, rgba(85, 174, 177, 0.14), transparent 45%),
+    radial-gradient(circle at 86% 18%, rgba(165, 162, 198, 0.12), transparent 42%),
+    linear-gradient(180deg, #162534 0%, #111d2a 100%);
+  --card-glass-bg: rgba(35, 59, 82, 0.46);
+  --card-glass-bg-hover: rgba(42, 70, 96, 0.62);
+  --card-glass-border: rgba(215, 227, 232, 0.1);
+  --card-glass-border-hover: rgba(131, 201, 194, 0.34);
+  --search-glass-bg: rgba(35, 59, 82, 0.52);
+  --category-pill-bg: rgba(215, 227, 232, 0.08);
+  --category-pill-fg: #a9c0cc;
+  --category-pill-border: rgba(215, 227, 232, 0.12);
 
   /* Typography */
   --ink-primary: #ebf2f5;
@@ -112,20 +142,25 @@
   --squircle-base: linear-gradient(145deg, #294560 0%, #1c3044 100%);
   --squircle-rim: rgba(215, 227, 232, 0.22);
 
-  /* Soft 3D Shadows (Dark — subtle rim + deep drop) */
+  /* Soft 3D Shadows (Dark — diffused & soft, no harsh drop) */
   --shadow-raised-sm:
-    0 1px 0 rgba(215, 227, 232, 0.08) inset,
-    0 6px 14px rgba(8, 15, 23, 0.38);
+    0 1px 0 rgba(235, 242, 245, 0.06) inset,
+    0 6px 16px rgba(6, 12, 20, 0.24);
   --shadow-raised-md:
-    0 1px 0 rgba(215, 227, 232, 0.1) inset,
-    0 12px 26px rgba(8, 15, 23, 0.48);
+    0 1px 0 rgba(235, 242, 245, 0.08) inset,
+    0 10px 26px rgba(6, 12, 20, 0.3);
   --shadow-inset:
-    inset 3px 3px 8px rgba(8, 15, 23, 0.5),
-    inset -1px -1px 0 rgba(215, 227, 232, 0.06);
+    inset 2px 2px 6px rgba(6, 12, 20, 0.34),
+    inset -1px -1px 0 rgba(235, 242, 245, 0.05);
   --shadow-clay:
-    0 12px 24px rgba(8, 15, 23, 0.45),
-    inset 0 1px 2px rgba(215, 227, 232, 0.14),
-    inset 0 -3px 6px rgba(8, 15, 23, 0.3);
+    0 8px 18px rgba(6, 12, 20, 0.28),
+    inset 0 1px 1px rgba(235, 242, 245, 0.1);
+  --shadow-card-soft:
+    0 8px 22px rgba(6, 12, 20, 0.26),
+    inset 0 1px 0 rgba(235, 242, 245, 0.08);
+  --shadow-card-hover:
+    0 16px 32px rgba(6, 12, 20, 0.34),
+    inset 0 1px 0 rgba(235, 242, 245, 0.14);
 }
 
 :root {

@@ -73,6 +73,7 @@ export function writeAuditLog(
       Action: action,
       Target_Sheet: targetSheet,
       Target_ID: targetId,
+      Result: action === 'AUTH_DENIED' ? 'DENIED' : 'SUCCESS',
       Detail_JSON: JSON.stringify(detail),
     });
   } catch (err) {
@@ -231,15 +232,30 @@ export function authenticateSession(
   }
 
   const userAppsRows = adapter.listRows<Record<string, unknown>>('CORE_SYSTEM', '03_Sys_User_Apps');
+  const parseScopeCareIds = (raw: unknown): string[] => {
+    const s = toStr(raw);
+    if (!s) return [];
+    if (s.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(s) as unknown;
+        if (Array.isArray(parsed)) {
+          return parsed.map((item) => toStr(item)).filter(Boolean);
+        }
+      } catch {
+        // Fallback to comma-separated parsing
+      }
+    }
+    return s
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+  };
   const allowedApps: AllowedAppAccessDto[] = userAppsRows
     .filter((row) => toStr(row.User_ID) === userId && toBool(row.Is_Active))
     .map((row) => ({
       appId: toStr(row.App_ID),
       appRole: toStr(row.App_Role),
-      scopeCareIds: toStr(row.Scope_Care_IDs)
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
+      scopeCareIds: parseScopeCareIds(row.Scope_Care_IDs),
     }));
 
   // First-time binding (existing account with empty Auth_Subject) and/or login timestamp update

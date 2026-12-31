@@ -74,6 +74,35 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+const DEFAULT_APP_BY_ID = new Map(DEFAULT_APP_REGISTRY.map((entry) => [entry.appId, entry]));
+
+/**
+ * Keeps live values from `01_Sys_Apps` as primary source of truth,
+ * filling only empty metadata fields from `DEFAULT_APP_REGISTRY`.
+ */
+function enrichAppEntry(app: AppRegistryEntry): AppRegistryEntry {
+  const fallback = DEFAULT_APP_BY_ID.get(app.appId);
+  if (!fallback) return app;
+  return {
+    ...app,
+    displayName: app.displayName || fallback.displayName,
+    thaiName: app.thaiName || fallback.thaiName,
+    description: app.description || fallback.description,
+    category: app.category || fallback.category,
+    iconEmoji: app.iconEmoji || fallback.iconEmoji,
+    accentVar: app.accentVar || fallback.accentVar,
+    routePath: app.routePath || fallback.routePath,
+    status: app.status || fallback.status,
+  };
+}
+
+function getStatusBadgeClass(status: string): string {
+  if (status === 'ACTIVE') return 'nxl-badge nxl-badge--success';
+  if (status === 'BETA') return 'nxl-badge nxl-badge--warning';
+  if (status === 'MAINTENANCE') return 'nxl-badge nxl-badge--error';
+  return 'nxl-badge nxl-badge--info';
+}
+
 type DockTab = 'home' | 'search' | 'profile';
 
 interface HubLauncherResponse {
@@ -184,6 +213,7 @@ export function App() {
     if (!activeUser) return [];
     const q = search.trim().toLowerCase();
     return registryApps
+      .map(enrichAppEntry)
       .filter((app) => {
         if (app.status === 'HIDDEN') return false;
         if (!canAccessApp(activeUser, app.appId)) return false;
@@ -376,7 +406,11 @@ export function App() {
             </button>
 
             <div className="nxl-hero-actions">
-              <ThemeToggle theme={theme} onToggle={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))} />
+              <ThemeToggle
+                theme={theme}
+                variant="glass"
+                onToggle={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+              />
               <button
                 type="button"
                 className="nxl-hero-avatar"
@@ -469,7 +503,7 @@ export function App() {
             </section>
           )}
 
-          {/* Clean Mobile-First Squircle App Launcher Grid */}
+          {/* Premium Soft 3D / Glassmorphism App Cards */}
           <section className="nxl-launcher-wrap" aria-label="รายการแอปพลิเคชัน">
             <div className="nxl-section-head">
               <h2 style={{ margin: 0, fontSize: '1.05rem', letterSpacing: '-0.01em' }}>Apps</h2>
@@ -484,35 +518,43 @@ export function App() {
                   <button
                     key={app.appId}
                     type="button"
-                    className="nxl-launcher-item"
+                    className="nxl-app-card"
                     onClick={() => navigate(app.routePath)}
                     aria-label={`${app.displayName} — ${app.thaiName}`}
                   >
-                    <span className="nxl-launcher-squircle-wrap">
-                      <span className="nxl-launcher-squircle" aria-hidden="true">
-                        {CUSTOM_ICON_APPS.has(app.appId) ? (
-                          <img
-                            src={getIconUrl(app.appId)}
-                            alt=""
-                            className="nxl-launcher-icon-img"
-                            width={84}
-                            height={84}
-                            loading="eager"
-                          />
-                        ) : (
-                          <span
-                            className="nxl-launcher-squircle-glow"
-                            style={{ background: `var(${app.accentVar})` }}
-                          >
-                            {app.iconEmoji}
-                          </span>
-                        )}
+                    <div className="nxl-app-card-top">
+                      <span className="nxl-launcher-squircle-wrap">
+                        <span className="nxl-launcher-squircle" aria-hidden="true">
+                          {CUSTOM_ICON_APPS.has(app.appId) ? (
+                            <img
+                              src={getIconUrl(app.appId)}
+                              alt=""
+                              className="nxl-launcher-icon-img"
+                              width={60}
+                              height={60}
+                              loading="eager"
+                            />
+                          ) : (
+                            <span
+                              className="nxl-launcher-squircle-glow"
+                              style={{ background: `var(${app.accentVar})` }}
+                            >
+                              {app.iconEmoji}
+                            </span>
+                          )}
+                        </span>
                       </span>
-                    </span>
 
-                    <div>
-                      <div className="nxl-launcher-name">{app.displayName}</div>
-                      <div className="nxl-launcher-sub">{app.thaiName}</div>
+                      <div className="nxl-app-card-badges">
+                        <span className={getStatusBadgeClass(app.status)}>{app.status}</span>
+                        <span className="nxl-category-pill">{app.category}</span>
+                      </div>
+                    </div>
+
+                    <div className="nxl-app-card-body">
+                      <div className="nxl-app-card-title">{app.displayName}</div>
+                      {app.thaiName && <div className="nxl-app-card-subtitle">{app.thaiName}</div>}
+                      {app.description && <p className="nxl-app-card-desc">{app.description}</p>}
                     </div>
                   </button>
                 ))}
