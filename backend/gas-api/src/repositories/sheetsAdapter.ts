@@ -6,6 +6,7 @@ import type { DataAdapter, QueryOptions, WorkbookKey } from './adapter';
 interface GasRange {
   getValues(): unknown[][];
   setValue(value: unknown): void;
+  setNumberFormat?(numberFormat: string): GasRange;
 }
 
 interface GasSheet {
@@ -36,10 +37,28 @@ const WORKBOOK_PROPERTY_KEYS: Record<WorkbookKey, string> = {
 };
 
 /**
- * Header Contract Registry (Phase 1A — ADR-013):
+ * Columns formatted as Plain Text (`@`) on write so leading zeros (`089...`)
+ * and `YYYY-MM-DD` dates are never coerced into numbers or locale dates by Google Sheets.
+ */
+const PLAIN_TEXT_COLUMNS = new Set<string>([
+  'M_ID',
+  'V_ID',
+  'Phone',
+  'Tel',
+  'Contact_Phone',
+  'Postal_Code',
+  'Ref_Code',
+  'V_Next_Date',
+  'V_End_Date',
+  'Birth_Date',
+  'Start_Date',
+  'End_Date',
+]);
+
+/**
+ * Header Contract Registry (Phase 1A & 1B — ADR-013):
  * Verifies required header names exist and no duplicate headers exist,
  * while remaining completely independent of column position (A, B, C).
- * Extra non-logic columns are safely ignored until explicitly allowlisted.
  */
 const SHEET_REQUIRED_HEADERS: Record<string, readonly string[]> = {
   'CORE_SYSTEM:01_Sys_Apps': ['App_ID', 'App_Name_EN', 'App_Name_TH', 'Route_Path', 'Status'],
@@ -62,6 +81,7 @@ const SHEET_REQUIRED_HEADERS: Record<string, readonly string[]> = {
     'Scope_Care_IDs',
     'Is_Active',
   ],
+  'CORE_SYSTEM:04_Sys_Sequences': ['Sequence_Key', 'Current_Value', 'Updated_At'],
   'CORE_SYSTEM:05_Sys_Audit_Logs': [
     'Log_ID',
     'Timestamp',
@@ -70,6 +90,59 @@ const SHEET_REQUIRED_HEADERS: Record<string, readonly string[]> = {
     'Target_Sheet',
     'Target_ID',
     'Detail_JSON',
+  ],
+  'CORE_SYSTEM:06_Reference_Tables': [
+    'Ref_ID',
+    'Ref_Category',
+    'Ref_Code',
+    'Ref_Name_TH',
+    'Sort_Order',
+    'Is_Active',
+  ],
+  'CORE_MEMBERS:01_Members': [
+    'Person_ID',
+    'M_ID',
+    'First_Name',
+    'Last_Name',
+    'Nickname',
+    'Current_Care_ID',
+    'Member_Note',
+  ],
+  'CORE_MEMBERS:04_Care_Groups': ['Care_ID', 'Unit_Type', 'Care_Type', 'Care_Name', 'Is_Active'],
+  'CORE_MEMBERS:05_Leadership_Roles': [
+    'TRN_ID',
+    'Person_ID',
+    'Role_Type',
+    'Role_Level',
+    'Is_Active',
+  ],
+  'CORE_MEMBERS:08_Member_Interactions': [
+    'TRN_ID',
+    'Person_ID',
+    'Interaction_Date',
+    'Interaction_Type',
+    'Note_Content',
+    'Note_Tag',
+    'Created_By',
+    'Created_At',
+    'Updated_By',
+    'Updated_At',
+  ],
+  'APP_VISITORS:01_Visitors': [
+    'Person_ID',
+    'V_ID',
+    'V_Timestamp',
+    'V_Name',
+    'Visitor_Status',
+    'Current_Care_ID',
+    'Follower_Person_ID',
+    'V_Next_Date',
+    'V_Note',
+    'V_End_Note',
+    'V_End_Date',
+    'Created_At',
+    'Updated_At',
+    'Updated_By',
   ],
 };
 
@@ -103,6 +176,17 @@ export function toStr(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (value instanceof Date) return value.toISOString();
   return String(value).trim();
+}
+
+export function toDateOnlyStr(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (value instanceof Date) {
+    // Format YYYY-MM-DD in Bangkok (+07:00)
+    const bangkokMs = value.getTime() + 7 * 60 * 60 * 1000;
+    return new Date(bangkokMs).toISOString().slice(0, 10);
+  }
+  const s = String(value).trim();
+  return s.length >= 10 && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s;
 }
 
 export class SheetsAdapter implements DataAdapter {
@@ -192,7 +276,6 @@ export class SheetsAdapter implements DataAdapter {
     const results: T[] = [];
     for (let i = 1; i < values.length; i++) {
       const rowValues = values[i];
-      // Skip completely empty rows
       const hasData = rowValues.some((cell) => toStr(cell) !== '');
       if (!hasData) continue;
 
@@ -230,6 +313,20 @@ export class SheetsAdapter implements DataAdapter {
 
     const rowArray = headers.map((header) => (header in row ? row[header] : ''));
     sheet.appendRow(rowArray);
+
+    // Re-enforce Plain Text format on phone/code/date cells in the newly appended row
+    const appendedRowNum = sheet.getLastRow();
+    for (let c = 0; c < headers.length; c++) {
+      const colName = headers[c];
+      if (PLAIN_TEXT_COLUMNS.has(colName) && toStr(rowArray[c]) !== '') {
+        const cellRange = sheet.getRange(appendedRowNum, c + 1);
+        if (typeof cellRange.setNumberFormat === 'function') {
+          cellRange.setNumberFormat('@');
+        }
+        cellRange.setValue(String(rowArray[c]));
+      }
+    }
+
     return row;
   }
 
@@ -272,7 +369,11 @@ export class SheetsAdapter implements DataAdapter {
         for (const [colName, colVal] of Object.entries(updates)) {
           const colIdx = headers.indexOf(colName);
           if (colIdx >= 0) {
-            sheet.getRange(sheetRowNum, colIdx + 1).setValue(colVal);
+            const cellRange = sheet.getRange(sheetRowNum, colIdx + 1);
+            if (PLAIN_TEXT_COLUMNS.has(colName) && typeof cellRange.setNumberFormat === 'function') {
+              cellRange.setNumberFormat('@');
+            }
+            cellRange.setValue(colVal);
           }
         }
         return true;

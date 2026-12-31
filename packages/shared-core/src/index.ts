@@ -323,6 +323,164 @@ export interface AdminPersonView extends ResolvedPersonView {
   personId: string;
 }
 
+/** Phase 1B — Visitors App User-Facing DTOs (ADR-011 & ADR-012 & ADR-013 Default-Deny Allowlist) */
+export interface ReferenceOptionDto {
+  code: string;
+  nameTh: string;
+  nameEn: string;
+  sortOrder: number;
+}
+
+export interface VisitorFollowerOption {
+  /** Official Member ID (MYYMM-0000) of the active Follower — never exposes Person_ID */
+  followerMId: string;
+  displayName: string;
+  nickname: string;
+  roleLevel: string;
+}
+
+export interface VisitorCareOption {
+  careId: string;
+  careName: string;
+  careType: string;
+}
+
+export interface VisitorInteractionDto {
+  trnId: string;
+  interactionDate: string;
+  interactionType: string;
+  noteContent: string;
+  noteTag: string;
+  createdAt: string;
+}
+
+export interface VisitorViewDto {
+  /** Official Visitor ID (VYYMM-0000) — primary visible identifier */
+  vId: string;
+  vTimestamp: string;
+  vSource: string;
+  vRef: string;
+  vName: string;
+  vAge: string;
+  vGender: string;
+  vLocation: string;
+  vInterest: string[];
+  tel: string;
+  visitorLineId: string;
+  email: string;
+  visitorStatus: VisitorStatus;
+  faithStatus: string;
+  churchStatus: string;
+  currentCareId: string;
+  currentCareName: string;
+  followerMId: string;
+  followerName: string;
+  /** Non-empty when Person_ID exists in 01_Members (confirms Converted status) */
+  convertedMId: string;
+  vNextDate: string;
+  vNote: string;
+  vEndNote: string;
+  vEndDate: string;
+  pdpaConsentAt: string;
+  updatedAt: string;
+}
+
+export interface VisitorsBootstrapResponse {
+  viewerRole: 'ADMIN' | 'FOLLOWER';
+  visitors: VisitorViewDto[];
+  followers: VisitorFollowerOption[];
+  cares: VisitorCareOption[];
+  references: Record<string, ReferenceOptionDto[]>;
+}
+
+export interface VisitorDetailResponse {
+  visitor: VisitorViewDto;
+  interactions: VisitorInteractionDto[];
+}
+
+export interface CreateVisitorInput {
+  vName: string;
+  vSource?: string;
+  vRef?: string;
+  vAge?: string;
+  vGender?: string;
+  vLocation?: string;
+  vInterest?: string[];
+  tel?: string;
+  visitorLineId?: string;
+  email?: string;
+  faithStatus?: string;
+  churchStatus?: string;
+  currentCareId?: string;
+  followerMId?: string;
+  vNote?: string;
+  pdpaConsented?: boolean;
+}
+
+export interface AssignFollowerInput {
+  vId: string;
+  followerMId: string;
+  vNextDate?: string;
+  vNote?: string;
+}
+
+export interface UpdateVisitorFollowUpInput {
+  vId: string;
+  vName?: string;
+  vSource?: string;
+  vRef?: string;
+  visitorStatus: VisitorStatus;
+  followerMId?: string;
+  vNextDate?: string;
+  vNote?: string;
+  vEndNote?: string;
+  vEndDate?: string;
+  confirmedMId?: string;
+  appendSummaryToMemberNote?: boolean;
+  tel?: string;
+  visitorLineId?: string;
+  email?: string;
+  vAge?: string;
+  vGender?: string;
+  vLocation?: string;
+  vInterest?: string[];
+  faithStatus?: string;
+  churchStatus?: string;
+  currentCareId?: string;
+}
+
+export interface UpdateVisitorNoteInput {
+  vId: string;
+  vNote: string;
+}
+
+export interface DeleteVisitorInput {
+  vId: string;
+}
+
+export interface AddVisitorInteractionInput {
+  vId: string;
+  interactionType: string;
+  noteContent: string;
+  noteTag?: string;
+  interactionDate?: string;
+  updateLatestNote?: boolean;
+  vNextDate?: string;
+}
+
+export interface ConvertVisitorInput {
+  vId: string;
+  confirmedMId: string;
+  vEndDate?: string;
+  appendSummaryToMemberNote?: boolean;
+}
+
+export interface CloseVisitorInput {
+  vId: string;
+  vEndNote: string;
+  vEndDate?: string;
+}
+
 export interface ApiError {
   code: string;
   message: string;

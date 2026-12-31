@@ -3,6 +3,7 @@ import {
   requireAppAccess,
   type SessionUserDto,
 } from '../auth/googleAuth';
+import { handleVisitorsAction } from '../modules/visitorsService';
 import { getScriptProperty, SheetsAdapter, toStr } from '../repositories/sheetsAdapter';
 import { ok, fail, type ApiResponse } from '../utils/response';
 
@@ -118,6 +119,17 @@ export function routeRequest(req: ApiRequest, requestId: string): ApiResponse<un
         if (!guard.ok) {
           return fail(guard.code, guard.message, requestId);
         }
+
+        if (requiredAppId === 'visitors') {
+          return handleVisitorsAction(
+            action,
+            req.payload ?? {},
+            auth.user,
+            adapter,
+            requestId,
+          );
+        }
+
         return fail(
           'NOT_IMPLEMENTED',
           `App "${requiredAppId}" access verified, but action "${action}" is scheduled for Phase 1B+.`,

@@ -113,7 +113,7 @@ interface HubLauncherResponse {
 function readInitialTheme(): ThemeMode {
   const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
   if (saved === 'light' || saved === 'dark') return saved;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'light';
 }
 
 function readHashRoute(): string {
@@ -136,6 +136,15 @@ export function App() {
   const [authError, setAuthError] = useState<string | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const apiClient = useMemo(
+    () =>
+      createGasApiClient({
+        baseUrl: GAS_API_URL,
+        getToken: () => idToken ?? readStoredIdToken(),
+      }),
+    [idToken],
+  );
 
   const fetchLiveSession = useCallback(
     async (tokenToVerify: string) => {
@@ -292,7 +301,14 @@ export function App() {
 
     switch (route) {
       case '/visitors':
-        return <VisitorsApp onBack={() => navigate('/')} />;
+        return (
+          <VisitorsApp
+            onBack={() => navigate('/')}
+            apiClient={apiClient}
+            useMockData={USE_MOCK_DATA}
+            onUnauthorized={handleSignOut}
+          />
+        );
       case '/members':
         return <MembersApp onBack={() => navigate('/')} />;
       case '/care':
@@ -311,23 +327,80 @@ export function App() {
   };
 
   if (!isHome) {
+    const sidebarApps = registryApps
+      .map(enrichAppEntry)
+      .filter((app) => app.status !== 'HIDDEN' && canAccessApp(currentUser, app.appId))
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+
     return (
-      <div className="nxl-app-shell">
-        <header
-          className="nxl-glass"
-          style={{
-            position: 'sticky',
-            top: 0,
-            zIndex: 20,
-            borderLeft: 0,
-            borderRight: 0,
-            borderTop: 0,
-          }}
-        >
+      <div className="nxl-subapp-layout">
+        {/* Desktop Deep Navy Sidebar (--sidebar-bg) */}
+        <aside className="nxl-subapp-sidebar" aria-label="แถบนำทางหลัก NxLife-Hub">
+          <button
+            type="button"
+            className="nxl-brand-pill"
+            onClick={() => navigate('/')}
+            aria-label="กลับหน้า NxLife-Hub App Center"
+          >
+            <span className="nxl-brand-mark-frameless" aria-hidden="true">
+              <img src={getIconUrl('hub-mark')} alt="" className="nxl-brand-icon-img" width={42} height={30} />
+            </span>
+            <div style={{ textAlign: 'left' }}>
+              <div style={{ fontWeight: 700, fontSize: '1rem', lineHeight: 1.15 }}>NxLife-Hub</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--hero-ink-muted)' }}>กลับหน้า App Center</div>
+            </div>
+          </button>
+
+          <nav className="nxl-subapp-nav" aria-label="แอปพลิเคชันที่ได้รับอนุญาต">
+            <span className="nxl-subapp-nav-label">Applications</span>
+            {sidebarApps.map((app) => {
+              const isActive = app.appId === currentAppId;
+              return (
+                <button
+                  key={app.appId}
+                  type="button"
+                  className="nxl-subapp-nav-item"
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => navigate(app.routePath)}
+                >
+                  <span className="nxl-subapp-nav-icon" aria-hidden="true">
+                    {CUSTOM_ICON_APPS.has(app.appId) ? (
+                      <img
+                        src={getIconUrl(app.appId)}
+                        alt=""
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <span style={{ fontSize: '0.9rem' }}>{app.iconEmoji}</span>
+                    )}
+                  </span>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {app.displayName}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="nxl-subapp-sidebar-footer">
+            <div style={{ fontSize: '0.78rem', color: 'var(--hero-ink-muted)', lineHeight: 1.35 }}>
+              <div style={{ fontWeight: 700, color: 'var(--hero-ink)' }}>{currentUser.displayName}</div>
+              <div style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{currentUser.email}</div>
+            </div>
+            <ThemeToggle
+              theme={theme}
+              variant="glass"
+              onToggle={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+            />
+          </div>
+        </aside>
+
+        {/* Mobile/Tablet Deep Navy Sticky Frosted Header */}
+        <header className="nxl-subapp-mobile-bar">
           <div
             className="nxl-container"
             style={{
-              minHeight: 66,
+              minHeight: 62,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -338,46 +411,28 @@ export function App() {
           >
             <button
               type="button"
+              className="nxl-brand-pill"
               onClick={() => navigate('/')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                background: 'transparent',
-                border: 0,
-                padding: 0,
-                cursor: 'pointer',
-                color: 'var(--ink-primary)',
-                minBlockSize: 'var(--target-size)',
-              }}
             >
-              <span
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 11,
-                  overflow: 'hidden',
-                  display: 'inline-flex',
-                  flexShrink: 0,
-                  boxShadow: 'var(--shadow-raised-sm)',
-                }}
-                aria-hidden="true"
-              >
-                <img src={getIconUrl('hub')} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <span className="nxl-brand-mark-frameless" aria-hidden="true">
+                <img src={getIconUrl('hub-mark')} alt="" className="nxl-brand-icon-img" width={40} height={28} />
               </span>
               <div style={{ textAlign: 'left' }}>
-                <div style={{ fontWeight: 700, fontSize: '0.96rem', lineHeight: 1.1 }}>NxLife-Hub</div>
-                <div style={{ fontSize: '0.74rem', color: 'var(--ink-secondary)' }}>กลับหน้า App Center</div>
+                <div style={{ fontWeight: 700, fontSize: '0.95rem', lineHeight: 1.1 }}>NxLife-Hub</div>
+                <div style={{ fontSize: '0.73rem', color: 'var(--hero-ink-muted)' }}>กลับหน้า App Center</div>
               </div>
             </button>
 
-            <ThemeToggle theme={theme} onToggle={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))} />
+            <ThemeToggle
+              theme={theme}
+              variant="glass"
+              onToggle={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+            />
           </div>
         </header>
 
-        <main className="nxl-container" style={{ flex: 1, paddingTop: 'var(--space-6)', paddingBottom: 'var(--space-8)' }}>
-          {renderSubApp()}
-        </main>
+        {/* Mist Blue Gray Soft 3D Workspace (--surface-canvas) */}
+        <main className="nxl-subapp-main">{renderSubApp()}</main>
       </div>
     );
   }

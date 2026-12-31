@@ -13,13 +13,20 @@
   --nxl-mint: #83c9c2;
   --nxl-dusty-lavender: #a5a2c6;
 
-  /* Surfaces */
+  /* Surfaces (Soft 3D Neumorphic Hierarchy on Mist Blue Gray #D7E3E8) */
   --surface-canvas: #d7e3e8;
+  --surface-raised: #e4eef2;
+  --surface-raised-hover: #ebf3f6;
   --surface-elevated: #eef4f7;
   --surface-recessed: #c4d5dc;
-  --surface-glass: rgba(238, 244, 247, 0.76);
+  --surface-inset-bg: #c8d8df;
+  --surface-inset-focus-bg: #d0dfe6;
+  --surface-glass: rgba(238, 244, 247, 0.78);
   --surface-border: rgba(35, 59, 82, 0.1);
   --surface-border-strong: rgba(35, 59, 82, 0.18);
+  --surface-raised-border: rgba(255, 255, 255, 0.72);
+  --surface-inset-border: rgba(35, 59, 82, 0.12);
+  --dialog-backdrop: rgba(16, 36, 51, 0.52);
   --canvas-gradient:
     radial-gradient(circle at 12% 0%, rgba(131, 201, 194, 0.22), transparent 46%),
     radial-gradient(circle at 88% 12%, rgba(165, 162, 198, 0.2), transparent 42%),
@@ -44,7 +51,8 @@
   --accent-primary-hover: #47989b;
   --accent-positive: #83c9c2;
   --accent-soft: #a5a2c6;
-  --focus-ring: 0 0 0 3px rgba(85, 174, 177, 0.45);
+  --accent-glow: rgba(85, 174, 177, 0.24);
+  --focus-ring: 0 0 0 3px rgba(85, 174, 177, 0.42);
 
   /* Soft Pastel / Muted Status Tokens */
   --status-success-fg: #2e7d76;
@@ -56,47 +64,95 @@
   --status-info-fg: #3b6d94;
   --status-info-bg: #dce9f2;
 
-  /* Hero Header & Squircle Icon Shell */
+  /* Deep Navy Sidebar, Hero Header & Squircle Icon Shell */
+  --sidebar-bg: linear-gradient(165deg, #233b52 0%, #1d3246 62%, #182a3b 100%);
+  --sidebar-surface: rgba(235, 242, 245, 0.09);
+  --sidebar-surface-active: rgba(131, 201, 194, 0.2);
+  --sidebar-border: rgba(235, 242, 245, 0.16);
   --hero-gradient: linear-gradient(145deg, #233b52 0%, #34536e 58%, #476c82 100%);
   --hero-ink: #ebf2f5;
   --hero-ink-muted: rgba(235, 242, 245, 0.78);
   --hero-glass: rgba(235, 242, 245, 0.14);
+  --hero-glass-hover: rgba(235, 242, 245, 0.22);
   --hero-glass-border: rgba(235, 242, 245, 0.24);
-  --squircle-base: linear-gradient(145deg, #294560 0%, #1e3347 100%);
+  --hero-glass-border-hover: rgba(235, 242, 245, 0.34);
+  --squircle-base: linear-gradient(145deg, #2b4864 0%, #1e3347 100%);
   --squircle-rim: rgba(235, 242, 245, 0.34);
 
-  /* Soft 3D Shadows */
+  /* Clay 3D SVG Icon Shading Stops (100% Palette-Locked) */
+  --clay-spec-bright: #f4fbfb;
+  --clay-mint-hi: #aee5df;
+  --clay-mint-mid: #83c9c2;
+  --clay-mint-lo: #4d9a94;
+  --clay-teal-hi: #7fd0d2;
+  --clay-teal-mid: #55aeb1;
+  --clay-teal-lo: #33797d;
+  --clay-lav-hi: #cbc8e4;
+  --clay-lav-mid: #a5a2c6;
+  --clay-lav-lo: #74719a;
+  --clay-slate-hi: #e3edf2;
+  --clay-slate-mid: #c4d5dc;
+  --clay-slate-lo: #6d899d;
+
+  /* Select Dropdown Indicator (Slate Blue Gray) */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23536f83' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 7.75 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");
+
+  /* Dual-Sided Soft 3D Shadows (Light Mode: Top-Left Highlight + Bottom-Right Deep Navy Shade) */
   --shadow-raised-sm:
-    -4px -4px 10px rgba(255, 255, 255, 0.72),
-    4px 6px 12px rgba(35, 59, 82, 0.12);
+    -4px -4px 9px rgba(255, 255, 255, 0.84),
+    4px 5px 11px rgba(35, 59, 82, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
   --shadow-raised-md:
-    -6px -6px 14px rgba(255, 255, 255, 0.78),
-    8px 10px 20px rgba(35, 59, 82, 0.15);
+    -6px -6px 14px rgba(255, 255, 255, 0.88),
+    7px 9px 18px rgba(35, 59, 82, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  --shadow-raised-lg:
+    -7px -7px 16px rgba(255, 255, 255, 0.92),
+    10px 14px 24px rgba(35, 59, 82, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --shadow-inset:
-    inset 3px 3px 7px rgba(35, 59, 82, 0.12),
-    inset -3px -3px 7px rgba(255, 255, 255, 0.7);
+    inset 3px 3px 7px rgba(35, 59, 82, 0.16),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.84);
+  --shadow-inset-deep:
+    inset 4px 4px 10px rgba(35, 59, 82, 0.18),
+    inset -4px -4px 10px rgba(255, 255, 255, 0.8);
   --shadow-clay:
-    0 12px 24px rgba(35, 59, 82, 0.14),
-    inset 0 2px 3px rgba(255, 255, 255, 0.8),
-    inset 0 -3px 6px rgba(35, 59, 82, 0.08);
+    -3px -3px 8px rgba(255, 255, 255, 0.65),
+    5px 8px 16px rgba(35, 59, 82, 0.2),
+    inset 0 2px 3px rgba(255, 255, 255, 0.65),
+    inset 0 -3px 6px rgba(16, 36, 51, 0.14);
+  --shadow-squircle-sm:
+    0 5px 11px rgba(16, 36, 51, 0.22),
+    inset 0 1.5px 2px rgba(235, 242, 245, 0.32),
+    inset 0 -2px 4px rgba(8, 15, 23, 0.28);
   --shadow-card-soft:
     0 10px 26px rgba(35, 59, 82, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
   --shadow-card-hover:
     0 18px 34px rgba(35, 59, 82, 0.13),
     inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-header-glass: 0 6px 18px rgba(16, 36, 51, 0.12);
+  --shadow-sheet-overlap: 0 -10px 30px rgba(6, 12, 20, 0.16);
+  --shadow-dock: 0 -8px 24px rgba(16, 36, 51, 0.14);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Surfaces (Deep Navy Family) */
+  /* Surfaces (Deep Navy Family — Equal Soft 3D Contrast Hierarchy) */
   --surface-canvas: #162534;
+  --surface-raised: #20354a;
+  --surface-raised-hover: #253e56;
   --surface-elevated: #233b52;
-  --surface-recessed: #1b2e40;
-  --surface-glass: rgba(35, 59, 82, 0.72);
+  --surface-recessed: #142230;
+  --surface-inset-bg: #13202e;
+  --surface-inset-focus-bg: #172636;
+  --surface-glass: rgba(35, 59, 82, 0.76);
   --surface-border: rgba(215, 227, 232, 0.1);
   --surface-border-strong: rgba(215, 227, 232, 0.18);
+  --surface-raised-border: rgba(215, 227, 232, 0.12);
+  --surface-inset-border: rgba(6, 12, 20, 0.5);
+  --dialog-backdrop: rgba(6, 12, 20, 0.68);
   --canvas-gradient:
     radial-gradient(circle at 14% 0%, rgba(85, 174, 177, 0.14), transparent 45%),
     radial-gradient(circle at 86% 18%, rgba(165, 162, 198, 0.12), transparent 42%),
@@ -104,7 +160,7 @@
   --card-glass-bg: rgba(35, 59, 82, 0.46);
   --card-glass-bg-hover: rgba(42, 70, 96, 0.62);
   --card-glass-border: rgba(215, 227, 232, 0.1);
-  --card-glass-border-hover: rgba(131, 201, 194, 0.34);
+  --card-glass-border-hover: rgba(131, 201, 194, 0.38);
   --search-glass-bg: rgba(35, 59, 82, 0.52);
   --category-pill-bg: rgba(215, 227, 232, 0.08);
   --category-pill-fg: #a9c0cc;
@@ -121,7 +177,8 @@
   --accent-primary-hover: #7dcfcf;
   --accent-positive: #8dd4cd;
   --accent-soft: #b8b5d8;
-  --focus-ring: 0 0 0 3px rgba(104, 194, 197, 0.5);
+  --accent-glow: rgba(104, 194, 197, 0.22);
+  --focus-ring: 0 0 0 3px rgba(104, 194, 197, 0.48);
 
   /* Soft Pastel / Muted Status Tokens (Dark) */
   --status-success-fg: #6fc4b8;
@@ -133,34 +190,76 @@
   --status-info-fg: #78acd2;
   --status-info-bg: #20364b;
 
-  /* Hero Header & Squircle Icon Shell (Dark) */
+  /* Deep Navy Sidebar, Hero Header & Squircle Icon Shell (Dark) */
+  --sidebar-bg: linear-gradient(165deg, #1d3145 0%, #152434 65%, #101c28 100%);
+  --sidebar-surface: rgba(215, 227, 232, 0.07);
+  --sidebar-surface-active: rgba(104, 194, 197, 0.18);
+  --sidebar-border: rgba(215, 227, 232, 0.12);
   --hero-gradient: linear-gradient(145deg, #1b2f43 0%, #233b52 55%, #2d4c67 100%);
   --hero-ink: #ebf2f5;
   --hero-ink-muted: rgba(215, 227, 232, 0.76);
   --hero-glass: rgba(215, 227, 232, 0.1);
+  --hero-glass-hover: rgba(215, 227, 232, 0.18);
   --hero-glass-border: rgba(215, 227, 232, 0.18);
-  --squircle-base: linear-gradient(145deg, #294560 0%, #1c3044 100%);
-  --squircle-rim: rgba(215, 227, 232, 0.22);
+  --hero-glass-border-hover: rgba(215, 227, 232, 0.3);
+  --squircle-base: linear-gradient(145deg, #2b4965 0%, #1b2e42 100%);
+  --squircle-rim: rgba(215, 227, 232, 0.24);
 
-  /* Soft 3D Shadows (Dark — diffused & soft, no harsh drop) */
+  /* Clay 3D SVG Icon Shading Stops (Dark) */
+  --clay-spec-bright: #f0f9fa;
+  --clay-mint-hi: #b5ebe5;
+  --clay-mint-mid: #8dd4cd;
+  --clay-mint-lo: #4b9993;
+  --clay-teal-hi: #88d8da;
+  --clay-teal-mid: #68c2c5;
+  --clay-teal-lo: #357c80;
+  --clay-lav-hi: #d3d0eb;
+  --clay-lav-mid: #b8b5d8;
+  --clay-lav-lo: #7a77a1;
+  --clay-slate-hi: #dce8ee;
+  --clay-slate-mid: #b8ccd5;
+  --clay-slate-lo: #6a869a;
+
+  /* Select Dropdown Indicator (Mist Slate) */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23a9c0cc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 7.75 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");
+
+  /* Dual-Sided Soft 3D Shadows (Dark Mode: Top-Left Cool Rim Light + Bottom-Right Deep Occlusion) */
   --shadow-raised-sm:
-    0 1px 0 rgba(235, 242, 245, 0.06) inset,
-    0 6px 16px rgba(6, 12, 20, 0.24);
+    -3px -3px 8px rgba(83, 122, 145, 0.17),
+    4px 6px 13px rgba(5, 10, 18, 0.48),
+    inset 0 1px 0 rgba(235, 242, 245, 0.1);
   --shadow-raised-md:
-    0 1px 0 rgba(235, 242, 245, 0.08) inset,
-    0 10px 26px rgba(6, 12, 20, 0.3);
+    -5px -5px 12px rgba(83, 122, 145, 0.2),
+    7px 9px 20px rgba(5, 10, 18, 0.54),
+    inset 0 1px 0 rgba(235, 242, 245, 0.12);
+  --shadow-raised-lg:
+    -6px -6px 14px rgba(98, 140, 165, 0.24),
+    10px 14px 26px rgba(5, 10, 18, 0.62),
+    inset 0 1px 0 rgba(235, 242, 245, 0.16);
   --shadow-inset:
-    inset 2px 2px 6px rgba(6, 12, 20, 0.34),
-    inset -1px -1px 0 rgba(235, 242, 245, 0.05);
+    inset 3px 3px 8px rgba(5, 10, 18, 0.58),
+    inset -2px -2px 6px rgba(83, 122, 145, 0.18);
+  --shadow-inset-deep:
+    inset 4px 4px 10px rgba(5, 10, 18, 0.64),
+    inset -3px -3px 8px rgba(83, 122, 145, 0.16);
   --shadow-clay:
-    0 8px 18px rgba(6, 12, 20, 0.28),
-    inset 0 1px 1px rgba(235, 242, 245, 0.1);
+    -3px -3px 8px rgba(83, 122, 145, 0.2),
+    5px 8px 18px rgba(5, 10, 18, 0.52),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.28),
+    inset 0 -3px 5px rgba(10, 22, 33, 0.26);
+  --shadow-squircle-sm:
+    0 6px 13px rgba(5, 10, 18, 0.48),
+    inset 0 1.5px 2px rgba(235, 242, 245, 0.22),
+    inset 0 -2px 4px rgba(5, 10, 18, 0.45);
   --shadow-card-soft:
     0 8px 22px rgba(6, 12, 20, 0.26),
     inset 0 1px 0 rgba(235, 242, 245, 0.08);
   --shadow-card-hover:
     0 16px 32px rgba(6, 12, 20, 0.34),
     inset 0 1px 0 rgba(235, 242, 245, 0.14);
+  --shadow-header-glass: 0 8px 22px rgba(5, 10, 18, 0.34);
+  --shadow-sheet-overlap: 0 -10px 30px rgba(6, 12, 20, 0.28);
+  --shadow-dock: 0 -8px 24px rgba(5, 10, 18, 0.36);
 }
 
 :root {

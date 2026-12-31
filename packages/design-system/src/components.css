@@ -57,16 +57,18 @@ textarea {
 
 /* Raised Soft 3D Surface */
 .nxl-card {
-  background: var(--surface-elevated);
-  border: 1px solid var(--surface-border);
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-raised-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-raised-md);
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .nxl-card--interactive:hover {
   transform: translateY(-2px);
+  background: var(--surface-raised-hover);
   border-color: var(--surface-border-strong);
+  box-shadow: var(--shadow-raised-lg);
 }
 
 .nxl-card--interactive:active {
@@ -74,25 +76,32 @@ textarea {
   box-shadow: var(--shadow-raised-sm);
 }
 
-/* Glass Surface (Header / Modal only for mobile GPU performance) */
+/* Glass Surface (Strictly restricted to Header / Overlay / Modal for mobile GPU performance) */
 .nxl-glass {
   background: var(--surface-glass);
   border: 1px solid var(--surface-border);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-header-glass);
 }
 
 /* Soft Inset Input */
 .nxl-input {
   width: 100%;
   padding: 12px 16px;
-  border: 1px solid var(--surface-border);
+  border: 1px solid var(--surface-inset-border);
   border-radius: var(--radius-md);
-  background: var(--surface-recessed);
+  background: var(--surface-inset-bg);
   color: var(--ink-primary);
   box-shadow: var(--shadow-inset);
   font-size: 0.95rem;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+.nxl-input:focus-visible {
+  background: var(--surface-inset-focus-bg);
+  border-color: var(--accent-primary);
+  box-shadow: var(--shadow-inset), var(--focus-ring);
 }
 
 .nxl-input::placeholder {
@@ -104,30 +113,33 @@ textarea {
   cursor: not-allowed;
 }
 
-/* Buttons (Clay / Soft 3D) */
+/* Buttons (Raised Dual-Shadow & Clay Soft 3D) */
 .nxl-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   padding: 10px 18px;
-  border: 1px solid var(--surface-border);
+  border: 1px solid var(--surface-raised-border);
   border-radius: var(--radius-pill);
   font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
-  background: var(--surface-elevated);
+  background: var(--surface-raised);
   color: var(--ink-primary);
   box-shadow: var(--shadow-raised-sm);
-  transition: transform var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast);
+  transition: transform var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
 }
 
 .nxl-btn:hover:not(:disabled) {
   transform: translateY(-1px);
+  background: var(--surface-raised-hover);
+  box-shadow: var(--shadow-raised-md);
 }
 
 .nxl-btn:active:not(:disabled) {
   transform: translateY(0);
+  background: var(--surface-inset-bg);
   box-shadow: var(--shadow-inset);
 }
 
@@ -146,6 +158,12 @@ textarea {
 
 .nxl-btn--primary:hover:not(:disabled) {
   background: var(--accent-primary-hover);
+  box-shadow: var(--shadow-clay);
+}
+
+.nxl-btn--primary:active:not(:disabled) {
+  background: var(--accent-primary-hover);
+  box-shadow: var(--shadow-inset);
 }
 
 .nxl-btn--glass {
@@ -154,12 +172,13 @@ textarea {
   color: var(--hero-ink);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 6px 16px rgba(6, 12, 20, 0.16);
+  box-shadow: var(--shadow-header-glass);
 }
 
 .nxl-btn--glass:hover:not(:disabled) {
-  background: rgba(235, 242, 245, 0.22);
-  border-color: rgba(235, 242, 245, 0.34);
+  background: var(--hero-glass-hover);
+  border-color: var(--hero-glass-border-hover);
+  box-shadow: var(--shadow-header-glass);
 }
 
 /* Status Badges */
@@ -430,11 +449,9 @@ textarea {
   gap: 10px;
   padding: 6px 18px;
   border-radius: var(--radius-pill);
-  background: var(--search-glass-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--card-glass-border);
-  box-shadow: var(--shadow-card-soft);
+  background: var(--surface-inset-bg);
+  border: 1px solid var(--surface-inset-border);
+  box-shadow: var(--shadow-inset);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
 }
 
@@ -794,4 +811,801 @@ textarea {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ==========================================================================
+   Sub-App Shell: Deep Navy Sidebar (--sidebar-bg) + Mist Blue Gray Canvas (--surface-canvas)
+   ========================================================================== */
+
+.nxl-subapp-layout {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  background: var(--surface-canvas);
+}
+
+.nxl-subapp-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 20px 16px;
+  background: var(--sidebar-bg);
+  color: var(--hero-ink);
+  border-inline-end: 1px solid var(--sidebar-border);
+  overflow-y: auto;
+}
+
+.nxl-subapp-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.nxl-subapp-nav-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hero-ink-muted);
+  padding: 6px 10px 2px;
+}
+
+.nxl-subapp-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--hero-ink-muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  min-block-size: var(--target-size);
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.nxl-subapp-nav-item:hover {
+  background: var(--sidebar-surface);
+  color: var(--hero-ink);
+}
+
+.nxl-subapp-nav-item[aria-current="page"] {
+  background: var(--sidebar-surface-active);
+  border-color: var(--hero-glass-border);
+  color: var(--hero-ink);
+}
+
+.nxl-subapp-nav-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--squircle-base);
+  border: 1px solid var(--squircle-rim);
+  box-shadow: var(--shadow-squircle-sm);
+}
+
+.nxl-subapp-sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sidebar-border);
+}
+
+.nxl-subapp-mobile-bar {
+  display: none;
+}
+
+.nxl-subapp-main {
+  min-inline-size: 0;
+  width: 100%;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) var(--space-8);
+}
+
+@media (max-width: 960px) {
+  .nxl-subapp-layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .nxl-subapp-sidebar {
+    display: none;
+  }
+
+  .nxl-subapp-mobile-bar {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--hero-gradient);
+    color: var(--hero-ink);
+    border-bottom: 1px solid var(--sidebar-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-header-glass);
+  }
+
+  .nxl-subapp-main {
+    padding: var(--space-4) var(--space-4) var(--space-8);
+  }
+}
+
+/* ==========================================================================
+   Phase 1B — Native <dialog>, Accessible Forms & Visitors Soft 3D Workspace
+   ========================================================================== */
+
+dialog.nxl-dialog {
+  border: 1px solid var(--surface-raised-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-elevated);
+  color: var(--ink-primary);
+  box-shadow: var(--shadow-raised-lg);
+  padding: 0;
+  width: min(94dvw, 680px);
+  max-height: 88dvh;
+  margin: auto;
+}
+
+dialog.nxl-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.nxl-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.nxl-dialog::backdrop {
+  background: var(--dialog-backdrop);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.nxl-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px 14px;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.nxl-dialog-body {
+  padding: 18px 22px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.nxl-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--surface-border);
+}
+
+/* Accessible Soft Inset Form Primitives */
+.nxl-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.nxl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.nxl-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.nxl-hint {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.nxl-select,
+.nxl-textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--surface-inset-border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-inset-bg);
+  color: var(--ink-primary);
+  box-shadow: var(--shadow-inset);
+  font-size: max(1rem, 0.94rem);
+  min-block-size: var(--target-size);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+.nxl-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
+  padding-inline-end: 36px;
+}
+
+.nxl-select:focus-visible,
+.nxl-textarea:focus-visible {
+  background-color: var(--surface-inset-focus-bg);
+  border-color: var(--accent-primary);
+  box-shadow: var(--shadow-inset), var(--focus-ring);
+}
+
+.nxl-textarea {
+  resize: vertical;
+  min-height: 82px;
+  line-height: 1.5;
+}
+
+.nxl-fieldset {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--surface-inset-border);
+  border-radius: var(--radius-md);
+  background: var(--surface-inset-bg);
+  box-shadow: var(--shadow-inset);
+}
+
+.nxl-legend {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-raised-border);
+  box-shadow: var(--shadow-raised-sm);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.nxl-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.nxl-check-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-raised-border);
+  box-shadow: var(--shadow-raised-sm);
+  font-size: 0.84rem;
+  cursor: pointer;
+  min-block-size: var(--target-size);
+}
+
+.nxl-check-item input[type="checkbox"] {
+  accent-color: var(--accent-primary);
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+/* Visitors Soft 3D Raised Filter Pills & Responsive Cards */
+.nxl-pill-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nxl-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--surface-raised-border);
+  background: var(--surface-raised);
+  color: var(--ink-secondary);
+  box-shadow: var(--shadow-raised-sm);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-block-size: var(--target-size);
+  transition: transform var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.nxl-filter-pill:hover {
+  transform: translateY(-1px);
+  background: var(--surface-raised-hover);
+  border-color: var(--card-glass-border-hover);
+  color: var(--ink-primary);
+  box-shadow: var(--shadow-raised-md);
+}
+
+.nxl-filter-pill[aria-pressed="true"] {
+  background: var(--accent-primary);
+  color: var(--ink-on-accent);
+  border-color: transparent;
+  box-shadow: var(--shadow-clay);
+}
+
+.nxl-visitor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
+}
+
+.nxl-visitor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 22px;
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-raised-border);
+  box-shadow: var(--shadow-raised-md);
+  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+}
+
+.nxl-visitor-card:hover {
+  transform: translateY(-3px);
+  background: var(--surface-raised-hover);
+  border-color: var(--card-glass-border-hover);
+  box-shadow: var(--shadow-raised-lg);
+}
+
+.nxl-visitor-note-well {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset-bg);
+  border: 1px solid var(--surface-inset-border);
+  box-shadow: var(--shadow-inset);
+  font-size: 0.78rem;
+  color: var(--ink-primary);
+  line-height: 1.45;
+}
+
+.nxl-code-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: var(--surface-inset-bg);
+  color: var(--ink-primary);
+  border: 1px solid var(--surface-inset-border);
+  box-shadow: var(--shadow-inset);
+}
+
+.nxl-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nxl-mini-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 0.73rem;
+  font-weight: 500;
+  background: var(--category-pill-bg);
+  color: var(--ink-secondary);
+  border: 1px solid var(--category-pill-border);
+}
+
+.nxl-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nxl-timeline-item {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-raised-border);
+  box-shadow: var(--shadow-raised-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ==========================================================================
+   Visitors 3-Part Workspace: Raised Control Bar, Clay 3D Mode Tabs & Kanban
+   ========================================================================== */
+
+dialog.nxl-dialog--wide {
+  width: min(96dvw, 960px);
+}
+
+.nxl-control-panel {
+  padding: 20px 22px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-raised-border);
+  box-shadow: var(--shadow-raised-md);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.nxl-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.nxl-compact-select,
+.nxl-compact-input {
+  width: 100%;
+  padding: 9px 13px;
+  border: 1px solid var(--surface-inset-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-inset-bg);
+  color: var(--ink-primary);
+  box-shadow: var(--shadow-inset);
+  font-size: 0.85rem;
+  min-block-size: var(--target-size);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+.nxl-compact-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 15px 15px;
+  padding-inline-end: 32px;
+}
+
+.nxl-compact-select:focus-visible,
+.nxl-compact-input:focus-visible {
+  background-color: var(--surface-inset-focus-bg);
+  border-color: var(--accent-primary);
+  box-shadow: var(--shadow-inset), var(--focus-ring);
+}
+
+/* Soft Inset Search Well */
+.nxl-inset-search {
+  flex: 1 1 280px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px 4px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-inset-bg);
+  border: 1px solid var(--surface-inset-border);
+  box-shadow: var(--shadow-inset);
+  color: var(--ink-secondary);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+.nxl-inset-search:focus-within {
+  background: var(--surface-inset-focus-bg);
+  border-color: var(--accent-primary);
+  box-shadow: var(--shadow-inset), var(--focus-ring);
+  color: var(--accent-primary);
+}
+
+.nxl-inset-search-field {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-primary);
+  font-size: 0.88rem;
+  padding: 6px 2px;
+  min-block-size: var(--target-size);
+}
+
+.nxl-inset-search-field::placeholder {
+  color: var(--ink-muted);
+}
+
+.nxl-inset-search-field:focus-visible {
+  box-shadow: none;
+}
+
+.nxl-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Part 2: Single-Row Horizontal Scrollable Clay 3D Icon Mode Tabs */
+.nxl-mode-tabs-scroll {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 8px 6px 14px;
+  scroll-snap-type: inline proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.nxl-mode-tab {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 16px 9px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--surface-raised-border);
+  background: var(--surface-raised);
+  color: var(--ink-secondary);
+  box-shadow: var(--shadow-raised-sm);
+  font-size: 0.88rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  min-block-size: var(--target-size);
+  transition:
+    transform var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.nxl-mode-tab:hover {
+  transform: translateY(-2px);
+  background: var(--surface-raised-hover);
+  border-color: var(--card-glass-border-hover);
+  color: var(--ink-primary);
+  box-shadow: var(--shadow-raised-md);
+}
+
+.nxl-mode-tab[aria-selected="true"] {
+  background: var(--surface-elevated);
+  color: var(--ink-primary);
+  border-color: var(--accent-primary);
+  box-shadow: var(--shadow-raised-md), 0 0 0 2px var(--accent-glow);
+}
+
+/* Non-color shape indicator for selected tab (WCAG 1.4.1 & Forced Colors Mode) */
+.nxl-mode-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 16px 0;
+  border-block-end: 3px solid var(--accent-primary);
+  border-radius: var(--radius-pill);
+}
+
+/* Mini Soft 3D Deep Navy Squircle Icon Shell matching App Center */
+.nxl-mode-squircle {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--squircle-base);
+  border: 1px solid var(--squircle-rim);
+  box-shadow: var(--shadow-squircle-sm);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+}
+
+.nxl-mode-tab:hover .nxl-mode-squircle,
+.nxl-mode-tab[aria-selected="true"] .nxl-mode-squircle {
+  transform: scale(1.06);
+}
+
+.nxl-mode-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: var(--surface-inset-bg);
+  color: var(--ink-primary);
+  border: 1px solid var(--surface-inset-border);
+  box-shadow: var(--shadow-inset);
+}
+
+.nxl-mode-tab[aria-selected="true"] .nxl-mode-tab-count,
+.nxl-filter-pill[aria-pressed="true"] .nxl-mode-tab-count {
+  background: var(--accent-primary);
+  color: var(--ink-on-accent);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Unified Card Action Footer (Note / Edit / Del) */
+.nxl-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--surface-border);
+  flex-wrap: wrap;
+}
+
+.nxl-btn--sm {
+  padding: 7px 13px;
+  font-size: 0.78rem;
+  border-radius: 13px;
+}
+
+.nxl-btn--danger {
+  color: var(--status-error-fg);
+  background: var(--status-error-bg);
+  border-color: var(--surface-raised-border);
+  box-shadow: var(--shadow-raised-sm);
+}
+
+.nxl-btn--danger:hover:not(:disabled) {
+  background: var(--status-error-bg);
+  box-shadow: var(--shadow-raised-md);
+  filter: brightness(0.97);
+}
+
+/* Reminders / Todo 3-Band Color Indicators */
+.nxl-reminder--overdue {
+  border-left: 5px solid var(--status-error-fg);
+}
+
+.nxl-reminder--today {
+  border-left: 5px solid var(--status-warning-fg);
+}
+
+.nxl-reminder--upcoming {
+  border-left: 5px solid var(--status-info-fg);
+}
+
+/* Overview KPI & 5%–90% Scaled Pipeline Bar Chart */
+.nxl-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+}
+
+.nxl-kpi-card {
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--surface-raised);
+  border: 1px solid var(--surface-raised-border);
+  box-shadow: var(--shadow-raised-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nxl-bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nxl-bar-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 180px) 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 560px) {
+  .nxl-bar-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+.nxl-bar-track {
+  width: 100%;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-inset-bg);
+  border: 1px solid var(--surface-inset-border);
+  box-shadow: var(--shadow-inset);
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  overflow: hidden;
+}
+
+.nxl-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent-primary);
+  box-shadow: var(--shadow-clay);
+  transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Kanban Boards (2-Column Assign & 5-Column FollowUp) */
+.nxl-kanban-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 780px) {
+  .nxl-kanban-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.nxl-kanban-scroll {
+  overflow-x: auto;
+  padding: 4px 2px 14px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nxl-kanban-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(285px, 1fr));
+  gap: 16px;
+  align-items: start;
+  min-width: 1460px;
+}
+
+.nxl-kanban-col {
+  padding: 15px;
+  border-radius: 22px;
+  background: var(--surface-inset-bg);
+  border: 1px solid var(--surface-inset-border);
+  box-shadow: var(--shadow-inset-deep);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 260px;
+}
+
+.nxl-kanban-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 4px 8px;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.nxl-kanban-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
