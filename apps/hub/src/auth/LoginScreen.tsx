@@ -85,7 +85,7 @@ export function LoginScreen({
               NxLife-Hub App Center
             </h1>
             <p style={{ margin: '6px 0 0', fontSize: '0.9rem', color: 'var(--hero-ink-muted)' }}>
-              เข้าสู่ระบบด้วยบัญชี Google ที่ได้รับอนุญาตจากคริสตจักร
+              เข้าสู่ระบบด้วยบัญชี Google ที่ได้รับอนุญาตจาก Nexus Life Church
             </p>
           </div>
         </div>
@@ -111,7 +111,7 @@ export function LoginScreen({
             <div>
               <h2 style={{ margin: 0, fontSize: '1.12rem' }}>เข้าสู่ระบบทีมงาน</h2>
               <p style={{ margin: '6px 0 0', fontSize: '0.86rem', color: 'var(--ink-secondary)' }}>
-                ระบบจะตรวจสอบสิทธิ์จากบัญชี Google และแสดงเฉพาะแอปที่คุณได้รับอนุญาต
+                ระบบจะตรวจสอบสิทธิ์จากฐานข้อมูลและแสดงเฉพาะแอปที่คุณได้รับอนุญาต
               </p>
             </div>
 
@@ -120,12 +120,10 @@ export function LoginScreen({
                 กำลังตรวจสอบสิทธิ์กับระบบหลังบ้าน...
               </div>
             ) : (
-              <div className="nxl-google-btn-clip">
-                <div
-                  ref={buttonContainerRef}
-                  style={{ minHeight: 40, display: 'flex', justifyContent: 'center', alignItems: 'center' }}
-                />
-              </div>
+              <div
+                ref={buttonContainerRef}
+                style={{ minHeight: 44, display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+              />
             )}
 
             {(errorMessage || sdkError) && (

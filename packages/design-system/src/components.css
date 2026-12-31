@@ -615,18 +615,6 @@ textarea {
   transform: scale(1.04);
 }
 
-/* Google Sign-In pill wrapper (prevents white iframe corner artifact in Dark Mode) */
-.nxl-google-btn-clip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-  color-scheme: light;
-  line-height: 0;
-  max-width: 100%;
-}
-
 .nxl-launcher-icon-img {
   width: 100%;
   height: 100%;
